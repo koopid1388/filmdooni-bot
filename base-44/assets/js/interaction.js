@@ -643,10 +643,31 @@
 	var heroSection = doc.querySelector( '[data-b44-hero]' );
 
 	if ( heroSection && ! reduceMotion ) {
-		B44.registerScrollScene( function ( y ) {
-			var height = heroSection.offsetHeight || 1;
-			heroSection.style.setProperty( '--p', clamp( y / height, 0, 1 ).toFixed( 3 ) );
+		var heroTop = 0;
+		var heroSpan = 1;
+
+		/* --p runs over the pinned part of the section only: the stage is
+		   released at the same moment the gallery takes the screen. */
+		var measureHero = function () {
+			var rect = heroSection.getBoundingClientRect();
+			heroTop = rect.top + ( window.pageYOffset || doc.documentElement.scrollTop );
+			heroSpan = Math.max( 1, heroSection.offsetHeight - window.innerHeight );
+		};
+
+		var paintHero = function ( y ) {
+			heroSection.style.setProperty( '--p', clamp( ( y - heroTop ) / heroSpan, 0, 1 ).toFixed( 3 ) );
+		};
+
+		measureHero();
+		window.addEventListener( 'resize', function () {
+			measureHero();
+			paintHero( window.pageYOffset || doc.documentElement.scrollTop );
 		} );
+
+		B44.registerScrollScene( paintHero );
+
+		/* A restored scroll position must not show the unpushed frame. */
+		paintHero( window.pageYOffset || doc.documentElement.scrollTop );
 	}
 
 	var g3d = doc.querySelector( '[data-b44-g3d]' );

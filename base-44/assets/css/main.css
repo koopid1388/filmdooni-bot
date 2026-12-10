@@ -242,17 +242,27 @@
 /* --------------------------------------------------------------------------
    3. Hero — "Aperture"
    -------------------------------------------------------------------------- */
+/* The section is taller than the screen: the stage stays pinned while --p
+   runs 0→1, so the push toward the laptop screen is driven by scroll. */
 .hero-section {
 	position: relative;
-	display: flex;
-	align-items: flex-end;
-	min-height: clamp(600px, 94vh, 960px);
-	overflow: hidden;
+	height: 175vh;
 	background: var(--b44-cream-2);
 	isolation: isolate;
-	/* --p is the 0→1 scroll progress of the hero, written by interaction.js. */
+	/* --p is the 0→1 scroll progress of the hero, written by interaction.js.
+	   --b44-focus is the laptop screen the camera pushes into. */
 	--p: 0;
-	--b44-focus: 58% 46%;
+	--b44-focus: 72% 56%;
+}
+
+.hero__stage {
+	position: sticky;
+	top: 0;
+	display: flex;
+	align-items: flex-end;
+	height: 100vh;
+	height: 100svh;
+	overflow: hidden;
 }
 
 .hero__media {
@@ -267,31 +277,36 @@
 	object-fit: cover;
 	object-position: 58% 42%;
 	/* Scroll-driven push toward the laptop display. */
-	transform: scale(calc(1.02 + var(--p) * 1.35));
+	transform: scale(calc(1.02 + var(--p) * 1.38));
 	transform-origin: var(--b44-focus);
 	will-change: transform;
 }
 
+/* Warm bloom that grows as the camera reaches the display. */
 .hero__zoom {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: radial-gradient(58% 52% at var(--b44-focus), rgba(255, 252, 246, 0.92) 0%, rgba(255, 252, 246, 0.45) 42%, rgba(255, 252, 246, 0) 78%);
-	opacity: calc(var(--p) * 0.85);
+	background: radial-gradient(58% 52% at var(--b44-focus), rgba(255, 252, 246, 0.9) 0%, rgba(255, 252, 246, 0.4) 42%, rgba(255, 252, 246, 0) 78%);
+	opacity: calc(var(--p) * 0.5);
 	mix-blend-mode: screen;
 }
 
+/* The last beat of the push: the display whites out, then the gallery opens. */
 .hero__flash {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
 	background: var(--b44-cream);
-	opacity: calc((var(--p) - 0.7) * 3.4);
+	opacity: calc((var(--p) - 0.82) * 5.5);
 }
 
+/* The scrim only exists to keep the headline readable, so it clears as the
+   headline fades and the photo takes the whole frame. */
 .hero__scrim {
 	position: absolute;
 	inset: 0;
+	opacity: calc(1 - var(--p) * 2.5);
 	background:
 		linear-gradient(to top, var(--b44-cream) 0%, rgba(247, 243, 238, 0.94) 16%, rgba(247, 243, 238, 0.55) 38%, rgba(247, 243, 238, 0) 62%),
 		linear-gradient(to left, rgba(247, 243, 238, 0.55) 0%, rgba(247, 243, 238, 0) 45%);
@@ -320,6 +335,7 @@
 	letter-spacing: 0.34em;
 	color: var(--b44-bronze-ink);
 	text-transform: uppercase;
+	opacity: calc(1 - var(--p) * 2.5);
 }
 
 .hero__rail-rule {
@@ -2382,20 +2398,17 @@ body.b44-locked { overflow: hidden; }
 
 	.b44-header__cta { padding: 0.6rem; }
 
-	/* Mobile hero: the photo becomes its own block, text sits on the cream. */
+	/* Mobile hero: shorter pinned run, the photo stays full-bleed so the
+	   push into the laptop screen reads the same as on desktop. */
 	.hero-section {
-		display: block;
-		min-height: 0;
-	}
-
-	.hero__media {
-		position: relative;
-		height: 54vh;
-		min-height: 300px;
+		height: 150vh;
+		--b44-focus: 58% 52%;
 	}
 
 	.hero__scrim {
-		background: linear-gradient(to top, var(--b44-cream) 0%, rgba(247, 243, 238, 0.35) 22%, rgba(247, 243, 238, 0) 58%);
+		background:
+			linear-gradient(to top, var(--b44-cream) 0%, rgba(247, 243, 238, 0.92) 26%, rgba(247, 243, 238, 0.4) 48%, rgba(247, 243, 238, 0) 68%),
+			linear-gradient(to left, rgba(247, 243, 238, 0.35) 0%, rgba(247, 243, 238, 0) 55%);
 	}
 
 	.hero__inner { padding-block: 1.5rem 1.75rem; }
@@ -2490,6 +2503,24 @@ body.b44-locked { overflow: hidden; }
 		border-inline-start: 0;
 		border-bottom: 1px solid var(--b44-line);
 	}
+}
+
+/* --------------------------------------------------------------------------
+   16b. Reduced motion — no pinned camera moves
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+	.hero-section { height: auto; }
+
+	.hero__stage {
+		position: static;
+		height: auto;
+		min-height: clamp(600px, 94vh, 960px);
+	}
+
+	.hero__img { transform: none; }
+
+	.hero__zoom,
+	.hero__flash { display: none; }
 }
 
 /* --------------------------------------------------------------------------
