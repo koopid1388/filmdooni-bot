@@ -8,6 +8,7 @@
 get_header();
 
 get_template_part( 'template-parts/hero' );
+get_template_part( 'template-parts/gallery-3d' );
 get_template_part( 'template-parts/marquee' );
 get_template_part( 'template-parts/about' );
 get_template_part( 'template-parts/services' );

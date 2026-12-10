@@ -70,6 +70,25 @@ function b44_activate_theme() {
 add_action( 'after_switch_theme', 'b44_activate_theme' );
 
 /**
+ * Rename the site to the studio title once, for installs made before the
+ * rebrand (the installer used to write "بیس ۴۴ — حنانه پوربهزاد").
+ */
+function b44_maybe_rebrand() {
+	if ( '2' === get_option( 'b44_brand_version' ) ) {
+		return;
+	}
+
+	$name = (string) get_option( 'blogname' );
+
+	if ( false !== strpos( $name, 'بیس ۴۴' ) || false !== strpos( $name, 'Base 44' ) || false !== strpos( $name, 'BASE 44' ) ) {
+		update_option( 'blogname', __( 'استودیو گرافیک حنانه پوربهزاد', 'base-44' ) );
+	}
+
+	update_option( 'b44_brand_version', '2' );
+}
+add_action( 'init', 'b44_maybe_rebrand', 5 );
+
+/**
  * Keep permalinks fresh the first time the CPTs are available.
  */
 function b44_maybe_flush_rewrites() {

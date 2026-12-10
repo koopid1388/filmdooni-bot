@@ -1,18 +1,18 @@
-=== Base 44 ===
+=== Hananeh Pourbehzad Graphic Studio ===
 Contributors: hananehpourbehzad
 Requires at least: 6.2
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 Tags: rtl-language-support, portfolio, custom-menu, featured-images, translation-ready, custom-logo, editor-style, block-styles, wide-blocks
 
-قالب پرتفولیوی استودیویی «بیس ۴۴» برای حنانه پوربهزاد — طراحی گرافیک، هویت بصری، چاپ و تدوین ویدیو.
+قالب پرتفولیوی «استودیو گرافیک حنانه پوربهزاد» — طراحی گرافیک، هویت بصری، چاپ و تدوین ویدیو.
 
 == Description ==
 
-بیس ۴۴ یک قالب وردپرس راست‌چین و فارسی برای پرتفولیوی حرفه‌ای است؛ ساخته‌شده برای استودیوهای طراحی و تدوین ویدیو که می‌خواهند کارهایشان مثل یک گالری فیزیکی دیده شود.
+یک قالب وردپرس راست‌چین و فارسی برای پرتفولیوی حرفه‌ای؛ با هیرو اسکرول‌محور که به صفحه لپ‌تاپ نزدیک می‌شود و گالری سه‌بعدی راهرویی که قاب‌های نمونه‌کار را از پست‌تایپ «نمونه‌کارها» می‌سازد.
 
 **ویژگی‌ها**
 

@@ -90,7 +90,7 @@ services:
         if ! wp core is-installed >/dev/null 2>&1; then
           wp core install \
             --url="$$SITE_URL" \
-            --title="بیس ۴۴ — حنانه پوربهزاد" \
+            --title="استودیو گرافیک حنانه پوربهزاد" \
             --admin_user=admin \
             --admin_password=base44 \
             --admin_email=studio@hanapb.ir \

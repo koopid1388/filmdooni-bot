@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'B44_VERSION', '1.0.0' );
+define( 'B44_VERSION', '1.1.0' );
 define( 'B44_DIR', get_template_directory() );
 define( 'B44_URI', get_template_directory_uri() );
 

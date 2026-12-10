@@ -23,6 +23,47 @@ function b44_fa_digits( $value ) {
 }
 
 /**
+ * Short brand mark shown next to the wordmark.
+ *
+ * @return string
+ */
+function b44_brand_mark() {
+	$mark = trim( (string) b44_opt( 'brand_mark' ) );
+
+	return $mark ? $mark : 'ح';
+}
+
+/**
+ * Portfolio projects shaped for the 3D gallery scene.
+ *
+ * @param int $limit Max number of frames.
+ * @return array[]
+ */
+function b44_gallery_items( $limit = 10 ) {
+	$query = b44_portfolio_query( array( 'posts_per_page' => max( 1, (int) $limit ) ) );
+	$items = array();
+
+	foreach ( $query->posts as $post ) {
+		$terms = get_the_terms( $post->ID, 'portfolio_category' );
+		$slugs = ( $terms && ! is_wp_error( $terms ) ) ? wp_list_pluck( $terms, 'slug' ) : array();
+
+		$items[] = array(
+			'id'      => (int) $post->ID,
+			'title'   => get_the_title( $post ),
+			'client'  => (string) get_post_meta( $post->ID, '_b44_client', true ),
+			'year'    => (string) get_post_meta( $post->ID, '_b44_year', true ),
+			'terms'   => $slugs,
+			'media'   => get_post_meta( $post->ID, '_b44_media_type', true ) ?: 'image',
+			'thumb'   => get_the_post_thumbnail_url( $post->ID, 'b44-card' ),
+			'url'     => get_permalink( $post->ID ),
+			'payload' => b44_lightbox_payload( $post->ID ),
+		);
+	}
+
+	return $items;
+}
+
+/**
  * Telegram handle without the leading @.
  *
  * @return string
@@ -453,11 +494,15 @@ function b44_filter_bar( $active_slug = '', $count_all = 0 ) {
  * Primary navigation fallback when no menu is assigned yet.
  */
 function b44_nav_fallback() {
+	/* On the front page plain hashes keep the jump smooth and in-place. */
+	$home = is_front_page() ? '' : home_url( '/' );
+
 	$items = array(
-		home_url( '/#portfolio' ) => __( 'نمونه‌کارها', 'base-44' ),
-		home_url( '/#services' )  => __( 'خدمات', 'base-44' ),
-		home_url( '/#about' )     => __( 'درباره من', 'base-44' ),
-		home_url( '/#inquiry' )   => __( 'سفارش و تماس', 'base-44' ),
+		$home . '#gallery'   => __( 'گالری سه‌بعدی', 'base-44' ),
+		$home . '#portfolio' => __( 'نمونه‌کارها', 'base-44' ),
+		$home . '#services'  => __( 'خدمات', 'base-44' ),
+		$home . '#about'     => __( 'درباره من', 'base-44' ),
+		$home . '#inquiry'   => __( 'سفارش و تماس', 'base-44' ),
 	);
 
 	echo '<ul class="nav__list">';

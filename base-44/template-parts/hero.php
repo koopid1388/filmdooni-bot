@@ -18,6 +18,8 @@ $b44_telegram   = b44_telegram_url();
 			fetchpriority="high" decoding="async">
 		<span class="hero__scrim" aria-hidden="true"></span>
 		<span class="hero__aperture" aria-hidden="true"></span>
+		<span class="hero__zoom" aria-hidden="true"></span>
+		<span class="hero__flash" aria-hidden="true"></span>
 	</div>
 
 	<span class="hero__rail" aria-hidden="true">

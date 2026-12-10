@@ -288,12 +288,12 @@ function b44_mark_inquiry_read() {
 add_action( 'admin_head', 'b44_mark_inquiry_read' );
 
 /**
- * Admin guide page: "Appearance > راهنمای بیس ۴۴".
+ * Admin guide page: "Appearance > راهنمای استودیو گرافیک".
  */
 function b44_guide_menu() {
 	add_theme_page(
-		__( 'راهنمای بیس ۴۴', 'base-44' ),
-		__( 'راهنمای بیس ۴۴', 'base-44' ),
+		__( 'راهنمای استودیو گرافیک', 'base-44' ),
+		__( 'راهنمای استودیو گرافیک', 'base-44' ),
 		'edit_theme_options',
 		'b44-guide',
 		'b44_guide_page'
@@ -310,14 +310,14 @@ function b44_guide_page() {
 	$services  = admin_url( 'edit.php?post_type=b44_service' );
 	?>
 	<div class="wrap b44-guide">
-		<h1><?php esc_html_e( 'راهنمای راه‌اندازی قالب بیس ۴۴', 'base-44' ); ?></h1>
+		<h1><?php esc_html_e( 'راهنمای راه‌اندازی استودیو گرافیک حنانه پوربهزاد', 'base-44' ); ?></h1>
 		<p class="b44-guide__lead"><?php esc_html_e( 'این قالب بدون نیاز به کدنویسی مدیریت می‌شود. چهار گام زیر برای شروع کافی است.', 'base-44' ); ?></p>
 
 		<ol class="b44-guide__steps">
 			<li>
 				<h2><?php esc_html_e( '۱. هویت و تماس', 'base-44' ); ?></h2>
 				<p>
-					<?php esc_html_e( 'در پیشخوان به «نمایش › سفارشی‌سازی › تنظیمات بیس ۴۴» بروید و نام، ایمیل، آی‌دی تلگرام، تلفن و اینستاگرام را وارد کنید.', 'base-44' ); ?>
+					<?php esc_html_e( 'در پیشخوان به «نمایش › سفارشی‌سازی › تنظیمات استودیو گرافیک» بروید و نام، ایمیل، آی‌دی تلگرام، تلفن و اینستاگرام را وارد کنید.', 'base-44' ); ?>
 					<a href="<?php echo esc_url( $customize ); ?>"><?php esc_html_e( 'باز کردن سفارشی‌سازی', 'base-44' ); ?></a>
 				</p>
 			</li>
