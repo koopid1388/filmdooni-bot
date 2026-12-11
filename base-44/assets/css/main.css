@@ -242,16 +242,17 @@
 /* --------------------------------------------------------------------------
    3. Hero — "Aperture"
    -------------------------------------------------------------------------- */
-/* The section is taller than the screen: the stage stays pinned while --p
-   runs 0→1, so the push toward the laptop screen is driven by scroll. */
+/* One pinned scene: the desk photo, then the portfolio corridor that lives
+   inside the laptop display. interaction.js writes the scroll progress:
+   --push (camera into the screen), --in (corridor reveal) and --g3d (travel
+   down the corridor). --b44-focus is the laptop screen it pushes into. */
 .hero-section {
 	position: relative;
-	height: 175vh;
+	height: 560vh;
 	background: var(--b44-cream-2);
 	isolation: isolate;
-	/* --p is the 0→1 scroll progress of the hero, written by interaction.js.
-	   --b44-focus is the laptop screen the camera pushes into. */
-	--p: 0;
+	--push: 0;
+	--in: 0;
 	--b44-focus: 72% 56%;
 }
 
@@ -263,6 +264,31 @@
 	height: 100vh;
 	height: 100svh;
 	overflow: hidden;
+}
+
+/* No published projects yet: a plain hero instead of a pinned scene. */
+.hero-section--solo { height: auto; }
+
+.hero-section--solo .hero__stage {
+	position: static;
+	height: auto;
+	min-height: clamp(600px, 94vh, 960px);
+}
+
+/* Reduced motion / no 3D: the projects become a plain grid under the hero. */
+.hero-section--flat { height: auto; }
+
+.hero-section--flat .hero__stage {
+	position: static;
+	display: block;
+	height: auto;
+	min-height: 0;
+	overflow: visible;
+}
+
+.hero-section--flat .hero__media {
+	position: relative;
+	height: min(72vh, 640px);
 }
 
 .hero__media {
@@ -277,7 +303,7 @@
 	object-fit: cover;
 	object-position: 58% 42%;
 	/* Scroll-driven push toward the laptop display. */
-	transform: scale(calc(1.02 + var(--p) * 1.38));
+	transform: scale(calc(1.02 + var(--push, 0) * 2.2));
 	transform-origin: var(--b44-focus);
 	will-change: transform;
 }
@@ -288,17 +314,8 @@
 	inset: 0;
 	pointer-events: none;
 	background: radial-gradient(58% 52% at var(--b44-focus), rgba(255, 252, 246, 0.9) 0%, rgba(255, 252, 246, 0.4) 42%, rgba(255, 252, 246, 0) 78%);
-	opacity: calc(var(--p) * 0.5);
+	opacity: calc(var(--push, 0) * 0.45);
 	mix-blend-mode: screen;
-}
-
-/* The last beat of the push: the display whites out, then the gallery opens. */
-.hero__flash {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	background: var(--b44-cream);
-	opacity: calc((var(--p) - 0.82) * 5.5);
 }
 
 /* The scrim only exists to keep the headline readable, so it clears as the
@@ -306,7 +323,7 @@
 .hero__scrim {
 	position: absolute;
 	inset: 0;
-	opacity: calc(1 - var(--p) * 2.5);
+	opacity: calc(1 - var(--push, 0) * 2.6);
 	background:
 		linear-gradient(to top, var(--b44-cream) 0%, rgba(247, 243, 238, 0.94) 16%, rgba(247, 243, 238, 0.55) 38%, rgba(247, 243, 238, 0) 62%),
 		linear-gradient(to left, rgba(247, 243, 238, 0.55) 0%, rgba(247, 243, 238, 0) 45%);
@@ -335,7 +352,7 @@
 	letter-spacing: 0.34em;
 	color: var(--b44-bronze-ink);
 	text-transform: uppercase;
-	opacity: calc(1 - var(--p) * 2.5);
+	opacity: calc(1 - var(--push, 0) * 2.6);
 }
 
 .hero__rail-rule {
@@ -355,8 +372,8 @@
 
 .hero__content {
 	max-width: 52rem;
-	opacity: calc(1 - var(--p) * 2.8);
-	transform: translateY(calc(var(--p) * -46px));
+	opacity: calc(1 - var(--push, 0) * 3.2);
+	transform: translateY(calc(var(--push, 0) * -46px));
 }
 
 .hero__eyebrow {
@@ -414,7 +431,7 @@
 	gap: 1rem;
 	padding-top: 1.15rem;
 	border-top: 1px solid var(--b44-line-bronze);
-	opacity: calc(1 - var(--p) * 3);
+	opacity: calc(1 - var(--push, 0) * 3.2);
 }
 
 .hero__caption {
@@ -472,17 +489,25 @@
 /* --------------------------------------------------------------------------
    3b. 3D gallery — the corridor behind the laptop display
    -------------------------------------------------------------------------- */
+/* The corridor lives inside the pinned hero stage: it is revealed as the
+   camera reaches the display (--in) and then travelled (--g3d). */
 .b44-g3d {
-	position: relative;
-	height: 440vh;
+	position: absolute;
+	inset: 0;
+	z-index: 4;
 	background: var(--b44-cream);
+	opacity: var(--in, 0);
+	pointer-events: none;
+	will-change: opacity;
 }
 
+/* Frames and filters only take the pointer once the corridor is on screen. */
+.b44-g3d.is-live { pointer-events: auto; }
+
 .b44-g3d__viewport {
-	position: sticky;
-	top: 0;
-	height: 100vh;
-	height: 100svh;
+	position: absolute;
+	inset: 0;
+	height: 100%;
 	overflow: hidden;
 	perspective: 1000px;
 	perspective-origin: 50% 48%;
@@ -548,7 +573,7 @@
 		translateZ(calc(var(--focus, 0) * 240px))
 		scale(calc(1 + var(--focus, 0) * 0.12));
 	transform-style: preserve-3d;
-	transition: transform 0.5s var(--b44-ease), opacity 0.3s linear;
+	transition: transform 0.5s var(--b44-ease);
 	z-index: 1;
 }
 
@@ -572,10 +597,13 @@
 		0 0 0 6px rgba(255, 252, 245, 0.5);
 }
 
-.b44-g3d__art img {
+.b44-g3d__art img,
+.b44-g3d__video {
+	display: block;
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+	background: #1a1a1a;
 }
 
 .b44-g3d__art-empty {
@@ -623,28 +651,6 @@
 	color: var(--b44-onyx-mute);
 }
 
-/* Laptop display the visitor scrolls into: a cream mask with a growing hole. */
-.b44-g3d__bezel {
-	position: absolute;
-	top: 50%;
-	left: 50%;
-	width: min(64vw, 880px);
-	aspect-ratio: 16 / 10;
-	translate: -50% -50%;
-	transform: scale(calc(0.55 + var(--entry, 0) * 2.7));
-	transform-origin: center;
-	border-radius: 20px;
-	/* Dark laptop body first, then the cream room around the display. */
-	box-shadow:
-		0 0 0 12px #2a2622,
-		0 0 0 13px rgba(255, 255, 255, 0.4),
-		0 0 0 100vmax var(--b44-cream),
-		inset 0 0 0 1px rgba(124, 97, 52, 0.45),
-		inset 0 0 90px rgba(124, 97, 52, 0.28);
-	pointer-events: none;
-	z-index: 6;
-}
-
 .b44-g3d__hud {
 	position: absolute;
 	inset-block-start: clamp(4.5rem, 11vh, 7rem);
@@ -653,7 +659,6 @@
 	padding-inline: clamp(1rem, 5vw, 3rem);
 	text-align: center;
 	pointer-events: none;
-	opacity: calc((var(--entry, 0) - 0.5) * 2.6);
 }
 
 .b44-g3d__hud::before {
@@ -724,7 +729,7 @@
 	font-weight: 700;
 	letter-spacing: 0.08em;
 	color: var(--b44-bronze-ink);
-	opacity: calc(1 - var(--entry, 0) * 0.7);
+	opacity: calc(1 - var(--g3d, 0) * 1.3);
 	pointer-events: none;
 }
 
@@ -762,8 +767,14 @@
 	background: var(--b44-bronze);
 }
 
-/* Reduced motion / no 3D support: the same projects as a plain gallery grid. */
-.b44-g3d--flat { height: auto; }
+/* Reduced motion / no 3D support: the same projects as a plain gallery grid
+   below the hero instead of the pinned corridor. */
+.b44-g3d--flat {
+	position: static;
+	height: auto;
+	opacity: 1;
+	pointer-events: auto;
+}
 
 .b44-g3d--flat .b44-g3d__viewport {
 	position: static;
@@ -773,7 +784,6 @@
 }
 
 .b44-g3d--flat .b44-g3d__arch,
-.b44-g3d--flat .b44-g3d__bezel,
 .b44-g3d--flat .b44-g3d__hint,
 .b44-g3d--flat .b44-g3d__meter,
 .b44-g3d--flat .b44-g3d__lights { display: none; }
@@ -1782,6 +1792,28 @@
 
 .b44-lightbox__stage:focus-visible { outline-offset: -4px; }
 
+/* Project description under the media: readable, scrolls on its own when long. */
+.b44-lightbox__text {
+	flex: 0 1 auto;
+	max-height: 30vh;
+	overflow: auto;
+	padding: 0.9rem clamp(1rem, 2vw, 1.5rem);
+	border-top: 1px solid var(--b44-line);
+	background: var(--b44-cream);
+	overscroll-behavior: contain;
+}
+
+.b44-lightbox__text[hidden] { display: none; }
+
+.b44-lightbox__desc {
+	max-width: 68ch;
+	margin: 0 auto;
+	font-size: 0.92rem;
+	line-height: 1.95;
+	color: var(--b44-onyx-2);
+	text-align: start;
+}
+
 .b44-lightbox__media {
 	display: block;
 	max-width: 100%;
@@ -2398,11 +2430,16 @@ body.b44-locked { overflow: hidden; }
 
 	.b44-header__cta { padding: 0.6rem; }
 
-	/* Mobile hero: shorter pinned run, the photo stays full-bleed so the
-	   push into the laptop screen reads the same as on desktop. */
+	/* Mobile hero: shorter pinned run. The desk photo is wider than a phone,
+	   so it is shown whole (laptop and coffee cup) instead of cropped. */
 	.hero-section {
-		height: 150vh;
-		--b44-focus: 58% 52%;
+		height: 460vh;
+		--b44-focus: 70% 50%;
+	}
+
+	.hero__img {
+		object-fit: contain;
+		object-position: 50% 50%;
 	}
 
 	.hero__scrim {
@@ -2421,9 +2458,7 @@ body.b44-locked { overflow: hidden; }
 
 	.hero__title-latin { letter-spacing: 0.16em; }
 
-	/* 3D gallery: fewer, smaller frames; no pointer parallax on touch. */
-	.b44-g3d { height: 360vh; }
-
+	/* 3D gallery: smaller frames; no pointer parallax on touch. */
 	.b44-g3d__hud { inset-block-start: clamp(3.75rem, 9vh, 5.5rem); }
 
 	.b44-g3d__title { font-size: clamp(1.3rem, 6vw, 1.85rem); }
@@ -2452,8 +2487,6 @@ body.b44-locked { overflow: hidden; }
 			translateZ(calc(var(--focus, 0) * 150px))
 			scale(calc(1 + var(--focus, 0) * 0.1));
 	}
-
-	.b44-g3d__bezel { width: 82vw; border-radius: 14px; }
 
 	.b44-section__head { grid-template-columns: minmax(0, 1fr); }
 
@@ -2513,14 +2546,20 @@ body.b44-locked { overflow: hidden; }
 
 	.hero__stage {
 		position: static;
+		display: block;
 		height: auto;
-		min-height: clamp(600px, 94vh, 960px);
+		min-height: 0;
+		overflow: visible;
+	}
+
+	.hero__media {
+		position: relative;
+		height: min(72vh, 640px);
 	}
 
 	.hero__img { transform: none; }
 
-	.hero__zoom,
-	.hero__flash { display: none; }
+	.hero__zoom { display: none; }
 }
 
 /* --------------------------------------------------------------------------

@@ -55,12 +55,55 @@ function b44_gallery_items( $limit = 10 ) {
 			'terms'   => $slugs,
 			'media'   => get_post_meta( $post->ID, '_b44_media_type', true ) ?: 'image',
 			'thumb'   => get_the_post_thumbnail_url( $post->ID, 'b44-card' ),
+			'video'   => b44_gallery_video_src( $post->ID ),
 			'url'     => get_permalink( $post->ID ),
 			'payload' => b44_lightbox_payload( $post->ID ),
 		);
 	}
 
 	return $items;
+}
+
+/**
+ * Direct video file URL for a project, so its frame can play inline.
+ * Hosted players (Aparat, YouTube, Vimeo) return an empty string.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function b44_gallery_video_src( $post_id ) {
+	$media_type = get_post_meta( $post_id, '_b44_media_type', true ) ?: 'image';
+
+	if ( 'video' !== $media_type ) {
+		return '';
+	}
+
+	$url = (string) get_post_meta( $post_id, '_b44_video_url', true );
+	$ext = strtolower( (string) pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+
+	return in_array( $ext, array( 'mp4', 'webm', 'ogg', 'm4v' ), true ) ? esc_url_raw( $url ) : '';
+}
+
+/**
+ * Readable description shown under a project in the viewer.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function b44_project_description( $post_id ) {
+	$notes = trim( (string) get_post_meta( $post_id, '_b44_notes', true ) );
+
+	if ( '' !== $notes ) {
+		return $notes;
+	}
+
+	$excerpt = trim( (string) get_post_field( 'post_excerpt', $post_id ) );
+
+	if ( '' === $excerpt ) {
+		$excerpt = wp_trim_words( wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) ), 60 );
+	}
+
+	return $excerpt;
 }
 
 /**
@@ -341,6 +384,7 @@ function b44_lightbox_payload( $post_id ) {
 	return apply_filters( 'b44_lightbox_payload', array(
 		'title'  => get_the_title( $post_id ),
 		'client' => get_post_meta( $post_id, '_b44_client', true ),
+		'notes'  => b44_project_description( $post_id ),
 		'url'    => get_permalink( $post_id ),
 		'items'  => $items,
 	), $post_id );

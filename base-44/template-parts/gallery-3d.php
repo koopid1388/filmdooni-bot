@@ -1,8 +1,11 @@
 <?php
 /**
- * Scroll-driven 3D gallery: the corridor the visitor enters through the
- * laptop screen. Frames are built from the `portfolio` post type and filtered
- * by `portfolio_category` on the client; clicking one opens the lightbox.
+ * The inside of the laptop screen: a 3D corridor of the studio's projects.
+ *
+ * Rendered inside the pinned hero stage (see template-parts/hero.php), so the
+ * visitor walks straight from the laptop scene into the gallery. Frames come
+ * from the `portfolio` post type, are filtered by `portfolio_category` on the
+ * client, and open the lightbox with the project description.
  *
  * @package Base44
  */
@@ -21,7 +24,7 @@ $b44_terms = get_terms( array(
 $b44_terms = ( $b44_terms && ! is_wp_error( $b44_terms ) ) ? $b44_terms : array();
 $b44_arch_count = 11;
 ?>
-<section id="gallery" class="b44-g3d" data-b44-g3d aria-labelledby="gallery-title">
+<div id="gallery" class="b44-g3d" data-b44-g3d aria-labelledby="gallery-title">
 	<div class="b44-g3d__viewport" data-b44-g3d-viewport>
 		<span class="b44-g3d__lights" aria-hidden="true"></span>
 
@@ -48,7 +51,13 @@ $b44_arch_count = 11;
 						style="--i:<?php echo (int) $b44_index; ?>; --side:<?php echo (int) $b44_side; ?>; --z:-<?php echo (int) ( 460 + $b44_index * 430 ); ?>px;"
 						aria-label="<?php echo esc_attr( sprintf( __( 'بزرگ‌نمایی پروژه %s', 'base-44' ), $b44_item['title'] ) ); ?>">
 						<span class="b44-g3d__art">
-							<?php if ( $b44_item['thumb'] ) : ?>
+							<?php if ( $b44_item['video'] ) : ?>
+								<video class="b44-g3d__video"
+									src="<?php echo esc_url( $b44_item['video'] ); ?>"
+									<?php if ( $b44_item['thumb'] ) : ?>poster="<?php echo esc_url( $b44_item['thumb'] ); ?>"<?php endif; ?>
+									muted loop playsinline autoplay preload="metadata"
+									aria-hidden="true" tabindex="-1"></video>
+							<?php elseif ( $b44_item['thumb'] ) : ?>
 								<img src="<?php echo esc_url( $b44_item['thumb'] ); ?>"
 									alt="<?php echo esc_attr( $b44_item['title'] ); ?>"
 									loading="lazy" decoding="async">
@@ -73,8 +82,6 @@ $b44_arch_count = 11;
 				<?php endforeach; ?>
 			</div>
 		</div>
-
-		<span class="b44-g3d__bezel" data-b44-g3d-bezel aria-hidden="true"></span>
 
 		<div class="b44-g3d__hud">
 			<p class="eyebrow"><?php esc_html_e( 'داخل صفحه لپ‌تاپ', 'base-44' ); ?></p>
@@ -104,4 +111,4 @@ $b44_arch_count = 11;
 			<span class="b44-g3d__meter-bar" data-b44-g3d-meter></span>
 		</div>
 	</div>
-</section>
+</div>

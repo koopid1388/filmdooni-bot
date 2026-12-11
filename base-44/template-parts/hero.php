@@ -1,8 +1,9 @@
 <?php
 /**
- * "Aperture" hero — full-bleed studio photo with the headline emerging from
- * behind the laptop. The stage is pinned while the camera pushes into the
- * laptop screen (see --p in interaction.js), then the 3D gallery takes over.
+ * "Aperture" hero — the studio desk (laptop, coffee, notebook) with the
+ * headline over it. The stage is pinned: scrolling pushes the camera into the
+ * laptop display, and the portfolio corridor inside it takes the frame
+ * (see --p in interaction.js). The section releases into the rest of the page.
  *
  * @package Base44
  */
@@ -21,7 +22,6 @@ $b44_telegram   = b44_telegram_url();
 			<span class="hero__scrim" aria-hidden="true"></span>
 			<span class="hero__aperture" aria-hidden="true"></span>
 			<span class="hero__zoom" aria-hidden="true"></span>
-			<span class="hero__flash" aria-hidden="true"></span>
 		</div>
 
 		<span class="hero__rail" aria-hidden="true">
@@ -64,5 +64,11 @@ $b44_telegram   = b44_telegram_url();
 				</a>
 			</div>
 		</div>
+
+		<?php
+		/* The portfolio corridor lives inside the laptop screen: the same pinned
+		   stage carries the visitor from the desk photo into the gallery. */
+		get_template_part( 'template-parts/gallery-3d' );
+		?>
 	</div>
 </section>

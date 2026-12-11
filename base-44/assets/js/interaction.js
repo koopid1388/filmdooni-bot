@@ -218,6 +218,8 @@
 		var metaEl = lb.querySelector( '[data-b44-lb-meta]' );
 		var countEl = lb.querySelector( '[data-b44-lb-count]' );
 		var linkEl = lb.querySelector( '[data-b44-lb-link]' );
+		var textEl = lb.querySelector( '[data-b44-lb-text]' );
+		var descEl = lb.querySelector( '[data-b44-lb-desc]' );
 		var prevBtn = lb.querySelector( '[data-b44-lb-prev]' );
 		var nextBtn = lb.querySelector( '[data-b44-lb-next]' );
 		var zoomBtn = lb.querySelector( '[data-b44-lb-zoom]' );
@@ -322,6 +324,15 @@
 			}
 			if ( linkEl ) {
 				linkEl.href = payload.url || '#';
+			}
+
+			var notes = ( payload.notes || '' ).trim();
+
+			if ( textEl ) {
+				textEl.hidden = ! notes;
+			}
+			if ( descEl ) {
+				descEl.textContent = notes;
 			}
 		}
 
@@ -638,73 +649,58 @@
 	}
 
 	/* ----------------------------------------------------------------------
-	   7. Scroll scenes — laptop zoom, then the 3D gallery corridor
+	   7. Scroll scene — one pinned run: the camera pushes into the laptop
+	      display, the portfolio corridor inside it takes the frame, then the
+	      section releases into the rest of the page.
 	   ---------------------------------------------------------------------- */
 	var heroSection = doc.querySelector( '[data-b44-hero]' );
-
-	if ( heroSection && ! reduceMotion ) {
-		var heroTop = 0;
-		var heroSpan = 1;
-
-		/* --p runs over the pinned part of the section only: the stage is
-		   released at the same moment the gallery takes the screen. */
-		var measureHero = function () {
-			var rect = heroSection.getBoundingClientRect();
-			heroTop = rect.top + ( window.pageYOffset || doc.documentElement.scrollTop );
-			heroSpan = Math.max( 1, heroSection.offsetHeight - window.innerHeight );
-		};
-
-		var paintHero = function ( y ) {
-			heroSection.style.setProperty( '--p', clamp( ( y - heroTop ) / heroSpan, 0, 1 ).toFixed( 3 ) );
-		};
-
-		measureHero();
-		window.addEventListener( 'resize', function () {
-			measureHero();
-			paintHero( window.pageYOffset || doc.documentElement.scrollTop );
-		} );
-
-		B44.registerScrollScene( paintHero );
-
-		/* A restored scroll position must not show the unpushed frame. */
-		paintHero( window.pageYOffset || doc.documentElement.scrollTop );
-	}
-
 	var g3d = doc.querySelector( '[data-b44-g3d]' );
 
 	if ( g3d && ( reduceMotion || ! ( 'transformStyle' in doc.documentElement.style ) ) ) {
 		g3d.classList.add( 'b44-g3d--flat' );
+
+		if ( heroSection ) {
+			heroSection.classList.add( 'hero-section--flat' );
+		}
 	}
 
-	if ( g3d && ! g3d.classList.contains( 'b44-g3d--flat' ) ) {
+	/* No gallery yet: the hero is only the push into the display. */
+	if ( heroSection && ! g3d ) {
+		heroSection.classList.add( 'hero-section--solo' );
+	}
+
+	if ( g3d && ! g3d.classList.contains( 'b44-g3d--flat' ) && heroSection && ! reduceMotion ) {
 		var hall = g3d.querySelector( '[data-b44-g3d-hall]' );
 		var frames = Array.prototype.slice.call( g3d.querySelectorAll( '[data-b44-g3d-frame]' ) );
 		var filterWrap = g3d.querySelector( '[data-b44-g3d-filters]' );
-		var spacing = 430;
+		var spacing = window.innerWidth < 780 ? 320 : 430;
 		var startDepth = 460;
 		var visible = frames.slice();
 		var depth = startDepth;
-		var sectionTop = 0;
-		var sectionSpan = 1;
-		var lastProgress = -1;
+		var sceneTop = 0;
+		var sceneSpan = 1;
 		var focusTimer = 0;
 
-		function measureGallery() {
-			var rect = g3d.getBoundingClientRect();
-			sectionTop = rect.top + ( window.pageYOffset || doc.documentElement.scrollTop );
-			sectionSpan = Math.max( 1, g3d.offsetHeight - window.innerHeight );
+		/* Timeline over the pinned run: the display fills the frame first,
+		   the corridor is revealed as it does, then it travels to the end. */
+		var ENTRY_END = 0.34;
+		var REVEAL_START = 0.2;
+		var REVEAL_END = 0.32;
+
+		var targetP = 0;
+		var shownP = 0;
+		var sceneTicking = false;
+
+		function measureScene() {
+			var rect = heroSection.getBoundingClientRect();
+			sceneTop = rect.top + ( window.pageYOffset || doc.documentElement.scrollTop );
+			sceneSpan = Math.max( 1, heroSection.offsetHeight - window.innerHeight );
 		}
 
-		function paintGallery( progress ) {
-			if ( progress === lastProgress ) {
-				return;
-			}
+		function paintCorridor( travel ) {
+			g3d.style.setProperty( '--g3d', travel.toFixed( 4 ) );
 
-			lastProgress = progress;
-			g3d.style.setProperty( '--g3d', progress.toFixed( 3 ) );
-			g3d.style.setProperty( '--entry', clamp( progress / 0.2, 0, 1 ).toFixed( 3 ) );
-
-			var cam = progress * depth;
+			var cam = travel * depth;
 			hall.style.setProperty( '--cam', cam.toFixed( 1 ) + 'px' );
 
 			visible.forEach( function ( frame, i ) {
@@ -716,32 +712,77 @@
 			} );
 		}
 
+		function paintScene( p ) {
+			var push = clamp( p / ENTRY_END, 0, 1 );
+			var reveal = clamp( ( p - REVEAL_START ) / ( REVEAL_END - REVEAL_START ), 0, 1 );
+
+			heroSection.style.setProperty( '--push', push.toFixed( 4 ) );
+			g3d.style.setProperty( '--in', reveal.toFixed( 4 ) );
+			g3d.classList.toggle( 'is-live', reveal > 0.5 );
+
+			paintCorridor( clamp( ( p - ENTRY_END ) / ( 1 - ENTRY_END ), 0, 1 ) );
+		}
+
+		/* Ease toward the scroll position instead of snapping to each notch. */
+		function sceneTick() {
+			var delta = targetP - shownP;
+
+			if ( Math.abs( delta ) < 0.0004 ) {
+				shownP = targetP;
+				paintScene( shownP );
+				sceneTicking = false;
+				return;
+			}
+
+			shownP += delta * 0.15;
+			paintScene( shownP );
+			window.requestAnimationFrame( sceneTick );
+		}
+
+		function aimScene( y ) {
+			var p = clamp( ( y - sceneTop ) / sceneSpan, 0, 1 );
+
+			if ( Math.abs( p - targetP ) < 0.0002 ) {
+				return;
+			}
+
+			targetP = p;
+
+			if ( ! sceneTicking ) {
+				sceneTicking = true;
+				window.requestAnimationFrame( sceneTick );
+			}
+		}
+
 		function layoutGallery() {
+			spacing = window.innerWidth < 780 ? 320 : 430;
+
 			visible.forEach( function ( frame, i ) {
 				frame.style.setProperty( '--i', i );
 				frame.style.setProperty( '--side', ( 0 === i % 2 ) ? -1 : 1 );
 				frame.style.setProperty( '--z', -( startDepth + i * spacing ) + 'px' );
 			} );
 
-			depth = startDepth + visible.length * spacing;
-			measureGallery();
-			lastProgress = -1;
-			paintGallery( clamp( ( ( window.pageYOffset || 0 ) - sectionTop ) / sectionSpan, 0, 1 ) );
+			/* Stop exactly when the last frame passes the camera, so the
+			   corridor ends on a project instead of an empty hall. */
+			depth = startDepth + Math.max( 0, visible.length - 1 ) * spacing + 180;
 		}
 
-		B44.registerScrollScene( function ( y ) {
-			var vh = window.innerHeight;
+		layoutGallery();
+		measureScene();
 
-			if ( y + vh < sectionTop - 400 || y > sectionTop + sectionSpan + 400 ) {
-				return;
-			}
+		B44.registerScrollScene( aimScene );
 
-			paintGallery( clamp( ( y - sectionTop ) / sectionSpan, 0, 1 ) );
+		window.addEventListener( 'resize', function () {
+			measureScene();
+			layoutGallery();
+			targetP = shownP = clamp( ( ( window.pageYOffset || 0 ) - sceneTop ) / sceneSpan, 0, 1 );
+			paintScene( shownP );
 		} );
 
-		window.addEventListener( 'resize', layoutGallery );
-
-		layoutGallery();
+		/* A restored scroll position must not show the unpushed frame. */
+		targetP = shownP = clamp( ( ( window.pageYOffset || doc.documentElement.scrollTop ) - sceneTop ) / sceneSpan, 0, 1 );
+		paintScene( shownP );
 
 		/* Gentle pointer parallax on desktop only. */
 		if ( window.matchMedia( '(hover: hover) and (pointer: fine)' ).matches ) {
@@ -802,6 +843,7 @@
 				} );
 
 				layoutGallery();
+				paintScene( shownP );
 			} );
 		}
 
@@ -876,6 +918,18 @@
 		}
 
 		event.preventDefault();
+
+		/* The gallery lives inside the pinned hero: aim at the point where the
+		   corridor is already open instead of the section's top edge. */
+		var scene = doc.querySelector( '[data-b44-hero]' );
+
+		if ( scene && scene.contains( target ) && ! scene.classList.contains( 'hero-section--flat' ) ) {
+			var sceneTop = scene.getBoundingClientRect().top + window.pageYOffset;
+			var sceneSpan = Math.max( 1, scene.offsetHeight - window.innerHeight );
+
+			window.scrollTo( { top: sceneTop + sceneSpan * 0.42, behavior: reduceMotion ? 'auto' : 'smooth' } );
+			return;
+		}
 
 		var offset = header ? header.offsetHeight + 8 : 0;
 		var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
