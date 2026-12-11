@@ -13,7 +13,7 @@ $b44_year     = b44_fa_digits( wp_date( 'Y' ) );
 	<footer id="colophon" class="b44-footer">
 		<div class="b44-shell b44-footer__grid">
 			<div class="b44-footer__brand">
-				<span class="b44-brand__mark" aria-hidden="true">۴۴</span>
+				<span class="b44-brand__mark" aria-hidden="true"><?php echo esc_html( b44_brand_mark() ); ?></span>
 				<p class="b44-footer__name"><?php echo esc_html( b44_opt( 'brand_name' ) ); ?></p>
 				<p class="b44-footer__latin"><?php echo esc_html( b44_opt( 'brand_latin' ) ); ?></p>
 				<p class="b44-footer__tagline"><?php echo esc_html( b44_opt( 'hero_eyebrow' ) ); ?></p>

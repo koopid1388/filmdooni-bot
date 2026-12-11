@@ -34,6 +34,10 @@
 
 		<div class="b44-lightbox__stage" data-b44-lb-stage tabindex="0"></div>
 
+		<div class="b44-lightbox__text" data-b44-lb-text hidden>
+			<p class="b44-lightbox__desc" data-b44-lb-desc></p>
+		</div>
+
 		<div class="b44-lightbox__foot">
 			<button type="button" class="b44-lightbox__nav" data-b44-lb-prev>
 				<?php echo b44_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>

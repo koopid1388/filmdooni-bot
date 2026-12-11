@@ -23,6 +23,90 @@ function b44_fa_digits( $value ) {
 }
 
 /**
+ * Short brand mark shown next to the wordmark.
+ *
+ * @return string
+ */
+function b44_brand_mark() {
+	$mark = trim( (string) b44_opt( 'brand_mark' ) );
+
+	return $mark ? $mark : 'ح';
+}
+
+/**
+ * Portfolio projects shaped for the 3D gallery scene.
+ *
+ * @param int $limit Max number of frames.
+ * @return array[]
+ */
+function b44_gallery_items( $limit = 10 ) {
+	$query = b44_portfolio_query( array( 'posts_per_page' => max( 1, (int) $limit ) ) );
+	$items = array();
+
+	foreach ( $query->posts as $post ) {
+		$terms = get_the_terms( $post->ID, 'portfolio_category' );
+		$slugs = ( $terms && ! is_wp_error( $terms ) ) ? wp_list_pluck( $terms, 'slug' ) : array();
+
+		$items[] = array(
+			'id'      => (int) $post->ID,
+			'title'   => get_the_title( $post ),
+			'client'  => (string) get_post_meta( $post->ID, '_b44_client', true ),
+			'year'    => (string) get_post_meta( $post->ID, '_b44_year', true ),
+			'terms'   => $slugs,
+			'media'   => get_post_meta( $post->ID, '_b44_media_type', true ) ?: 'image',
+			'thumb'   => get_the_post_thumbnail_url( $post->ID, 'b44-card' ),
+			'video'   => b44_gallery_video_src( $post->ID ),
+			'url'     => get_permalink( $post->ID ),
+			'payload' => b44_lightbox_payload( $post->ID ),
+		);
+	}
+
+	return $items;
+}
+
+/**
+ * Direct video file URL for a project, so its frame can play inline.
+ * Hosted players (Aparat, YouTube, Vimeo) return an empty string.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function b44_gallery_video_src( $post_id ) {
+	$media_type = get_post_meta( $post_id, '_b44_media_type', true ) ?: 'image';
+
+	if ( 'video' !== $media_type ) {
+		return '';
+	}
+
+	$url = (string) get_post_meta( $post_id, '_b44_video_url', true );
+	$ext = strtolower( (string) pathinfo( (string) wp_parse_url( $url, PHP_URL_PATH ), PATHINFO_EXTENSION ) );
+
+	return in_array( $ext, array( 'mp4', 'webm', 'ogg', 'm4v' ), true ) ? esc_url_raw( $url ) : '';
+}
+
+/**
+ * Readable description shown under a project in the viewer.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function b44_project_description( $post_id ) {
+	$notes = trim( (string) get_post_meta( $post_id, '_b44_notes', true ) );
+
+	if ( '' !== $notes ) {
+		return $notes;
+	}
+
+	$excerpt = trim( (string) get_post_field( 'post_excerpt', $post_id ) );
+
+	if ( '' === $excerpt ) {
+		$excerpt = wp_trim_words( wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) ), 60 );
+	}
+
+	return $excerpt;
+}
+
+/**
  * Telegram handle without the leading @.
  *
  * @return string
@@ -300,6 +384,7 @@ function b44_lightbox_payload( $post_id ) {
 	return apply_filters( 'b44_lightbox_payload', array(
 		'title'  => get_the_title( $post_id ),
 		'client' => get_post_meta( $post_id, '_b44_client', true ),
+		'notes'  => b44_project_description( $post_id ),
 		'url'    => get_permalink( $post_id ),
 		'items'  => $items,
 	), $post_id );
@@ -453,11 +538,15 @@ function b44_filter_bar( $active_slug = '', $count_all = 0 ) {
  * Primary navigation fallback when no menu is assigned yet.
  */
 function b44_nav_fallback() {
+	/* On the front page plain hashes keep the jump smooth and in-place. */
+	$home = is_front_page() ? '' : home_url( '/' );
+
 	$items = array(
-		home_url( '/#portfolio' ) => __( 'نمونه‌کارها', 'base-44' ),
-		home_url( '/#services' )  => __( 'خدمات', 'base-44' ),
-		home_url( '/#about' )     => __( 'درباره من', 'base-44' ),
-		home_url( '/#inquiry' )   => __( 'سفارش و تماس', 'base-44' ),
+		$home . '#gallery'   => __( 'گالری سه‌بعدی', 'base-44' ),
+		$home . '#portfolio' => __( 'نمونه‌کارها', 'base-44' ),
+		$home . '#services'  => __( 'خدمات', 'base-44' ),
+		$home . '#about'     => __( 'درباره من', 'base-44' ),
+		$home . '#inquiry'   => __( 'سفارش و تماس', 'base-44' ),
 	);
 
 	echo '<ul class="nav__list">';

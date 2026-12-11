@@ -26,7 +26,7 @@
 
 		<div class="b44-shell b44-header__inner">
 			<a class="b44-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
-				<span class="b44-brand__mark" aria-hidden="true">۴۴</span>
+				<span class="b44-brand__mark" aria-hidden="true"><?php echo esc_html( b44_brand_mark() ); ?></span>
 				<span class="b44-brand__text">
 					<span class="b44-brand__name"><?php echo esc_html( b44_opt( 'brand_name' ) ); ?></span>
 					<span class="b44-brand__latin"><?php echo esc_html( b44_opt( 'brand_latin' ) ); ?></span>

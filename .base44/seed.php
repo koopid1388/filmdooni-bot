@@ -150,6 +150,7 @@ $projects = array(
 		'notes'    => 'تیزر ۳۰ ثانیه‌ای، تدوین ریتمیک، صداگذاری و اصلاح رنگ.',
 		'excerpt'  => 'تیزر کوتاه برای کمپین دیجیتال با ریتم تند و رنگ گرم.',
 		'image'    => 3,
+		'media'    => 'video',
 		'featured' => 1,
 	),
 	array(
@@ -211,7 +212,11 @@ foreach ( $projects as $project ) {
 		set_post_thumbnail( $post_id, $image_id );
 	}
 
-	update_post_meta( $post_id, '_b44_media_type', 'image' );
+	$media_type = isset( $project['media'] ) ? $project['media'] : 'image';
+	update_post_meta( $post_id, '_b44_media_type', $media_type );
+	if ( 'video' === $media_type && $image_id ) {
+		update_post_meta( $post_id, '_b44_video_poster', $image_id );
+	}
 	update_post_meta( $post_id, '_b44_client', $project['client'] );
 	update_post_meta( $post_id, '_b44_year', $project['year'] );
 	update_post_meta( $post_id, '_b44_notes', $project['notes'] );

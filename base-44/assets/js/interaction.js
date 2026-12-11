@@ -218,6 +218,8 @@
 		var metaEl = lb.querySelector( '[data-b44-lb-meta]' );
 		var countEl = lb.querySelector( '[data-b44-lb-count]' );
 		var linkEl = lb.querySelector( '[data-b44-lb-link]' );
+		var textEl = lb.querySelector( '[data-b44-lb-text]' );
+		var descEl = lb.querySelector( '[data-b44-lb-desc]' );
 		var prevBtn = lb.querySelector( '[data-b44-lb-prev]' );
 		var nextBtn = lb.querySelector( '[data-b44-lb-next]' );
 		var zoomBtn = lb.querySelector( '[data-b44-lb-zoom]' );
@@ -225,6 +227,9 @@
 		var index = 0;
 		var lastFocus = null;
 		var zoomed = false;
+		/* Project list handed over by the 3D gallery, so prev/next walk the gallery. */
+		var group = null;
+		var groupIndex = 0;
 
 		function focusables() {
 			return lb.querySelectorAll( 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])' );
@@ -285,12 +290,20 @@
 			}
 
 			if ( countEl ) {
-				countEl.textContent = items.length > 1
-					? faDigits( index + 1 ) + ' از ' + faDigits( items.length )
-					: '';
+				if ( group ) {
+					var label = 'پروژه ' + faDigits( groupIndex + 1 ) + ' از ' + faDigits( group.length );
+					if ( items.length > 1 ) {
+						label += ' · تصویر ' + faDigits( index + 1 ) + ' از ' + faDigits( items.length );
+					}
+					countEl.textContent = label;
+				} else {
+					countEl.textContent = items.length > 1
+						? faDigits( index + 1 ) + ' از ' + faDigits( items.length )
+						: '';
+				}
 			}
 
-			var single = items.length <= 1;
+			var single = items.length <= 1 && ! group;
 			if ( prevBtn ) {
 				prevBtn.hidden = single;
 			}
@@ -302,15 +315,7 @@
 			}
 		}
 
-		function open( payload, startIndex ) {
-			if ( ! payload || ! payload.items || ! payload.items.length ) {
-				return;
-			}
-
-			items = payload.items;
-			index = clamp( startIndex || 0, 0, items.length - 1 );
-			lastFocus = doc.activeElement;
-
+		function applyHeaders( payload ) {
 			if ( titleEl ) {
 				titleEl.textContent = payload.title || '';
 			}
@@ -320,6 +325,30 @@
 			if ( linkEl ) {
 				linkEl.href = payload.url || '#';
 			}
+
+			var notes = ( payload.notes || '' ).trim();
+
+			if ( textEl ) {
+				textEl.hidden = ! notes;
+			}
+			if ( descEl ) {
+				descEl.textContent = notes;
+			}
+		}
+
+		function open( payload, startIndex, groupList, groupStart ) {
+			if ( ! payload || ! payload.items || ! payload.items.length ) {
+				return;
+			}
+
+			group = ( groupList && groupList.length > 1 ) ? groupList : null;
+			groupIndex = group ? clamp( groupStart || 0, 0, group.length - 1 ) : 0;
+
+			items = payload.items;
+			index = clamp( startIndex || 0, 0, items.length - 1 );
+			lastFocus = doc.activeElement;
+
+			applyHeaders( payload );
 
 			lb.hidden = false;
 			lb.setAttribute( 'aria-hidden', 'false' );
@@ -342,6 +371,8 @@
 			stage.innerHTML = '';
 			items = [];
 			index = 0;
+			group = null;
+			groupIndex = 0;
 			setZoom( false );
 
 			if ( lastFocus && typeof lastFocus.focus === 'function' ) {
@@ -352,6 +383,29 @@
 		}
 
 		function step( direction ) {
+			if ( group ) {
+				var nextItem = index + direction;
+
+				if ( nextItem >= 0 && nextItem < items.length ) {
+					index = nextItem;
+					render();
+					return;
+				}
+
+				var guard = 0;
+
+				do {
+					groupIndex = ( groupIndex + direction + group.length ) % group.length;
+					items = group[ groupIndex ].items || [];
+					guard++;
+				} while ( ! items.length && guard < group.length );
+
+				index = 0;
+				applyHeaders( group[ groupIndex ] );
+				render();
+				return;
+			}
+
 			if ( items.length < 2 ) {
 				return;
 			}
@@ -442,6 +496,11 @@
 				}
 			}
 		} );
+
+		/* The 3D gallery opens this viewer with the whole gallery as a sequence. */
+		B44.openLightbox = function ( payload, startIndex, groupList, groupStart ) {
+			open( payload, startIndex, groupList, groupStart );
+		};
 	}
 
 	/* ----------------------------------------------------------------------
@@ -589,6 +648,251 @@
 		} );
 	}
 
+	/* ----------------------------------------------------------------------
+	   7. Scroll scene — one pinned run: the camera pushes into the laptop
+	      display, the portfolio corridor inside it takes the frame, then the
+	      section releases into the rest of the page.
+	   ---------------------------------------------------------------------- */
+	var heroSection = doc.querySelector( '[data-b44-hero]' );
+	var g3d = doc.querySelector( '[data-b44-g3d]' );
+
+	if ( g3d && ( reduceMotion || ! ( 'transformStyle' in doc.documentElement.style ) ) ) {
+		g3d.classList.add( 'b44-g3d--flat' );
+
+		if ( heroSection ) {
+			heroSection.classList.add( 'hero-section--flat' );
+		}
+	}
+
+	/* No gallery yet: the hero is only the push into the display. */
+	if ( heroSection && ! g3d ) {
+		heroSection.classList.add( 'hero-section--solo' );
+	}
+
+	if ( g3d && ! g3d.classList.contains( 'b44-g3d--flat' ) && heroSection && ! reduceMotion ) {
+		var hall = g3d.querySelector( '[data-b44-g3d-hall]' );
+		var frames = Array.prototype.slice.call( g3d.querySelectorAll( '[data-b44-g3d-frame]' ) );
+		var filterWrap = g3d.querySelector( '[data-b44-g3d-filters]' );
+		var spacing = window.innerWidth < 780 ? 320 : 430;
+		var startDepth = 460;
+		var visible = frames.slice();
+		var depth = startDepth;
+		var sceneTop = 0;
+		var sceneSpan = 1;
+		var focusTimer = 0;
+
+		/* Timeline over the pinned run: the display fills the frame first,
+		   the corridor is revealed as it does, then it travels to the end. */
+		var ENTRY_END = 0.34;
+		var REVEAL_START = 0.2;
+		var REVEAL_END = 0.32;
+
+		var targetP = 0;
+		var shownP = 0;
+		var sceneTicking = false;
+
+		function measureScene() {
+			var rect = heroSection.getBoundingClientRect();
+			sceneTop = rect.top + ( window.pageYOffset || doc.documentElement.scrollTop );
+			sceneSpan = Math.max( 1, heroSection.offsetHeight - window.innerHeight );
+		}
+
+		function paintCorridor( travel ) {
+			g3d.style.setProperty( '--g3d', travel.toFixed( 4 ) );
+
+			var cam = travel * depth;
+			hall.style.setProperty( '--cam', cam.toFixed( 1 ) + 'px' );
+
+			visible.forEach( function ( frame, i ) {
+				var z = -( startDepth + i * spacing ) + cam;
+				var opacity = z > 140 ? 0 : ( z > -180 ? clamp( ( 140 - z ) / 320, 0, 1 ) : 1 );
+
+				frame.style.opacity = opacity.toFixed( 2 );
+				frame.style.pointerEvents = opacity > 0.25 ? 'auto' : 'none';
+			} );
+		}
+
+		function paintScene( p ) {
+			var push = clamp( p / ENTRY_END, 0, 1 );
+			var reveal = clamp( ( p - REVEAL_START ) / ( REVEAL_END - REVEAL_START ), 0, 1 );
+
+			heroSection.style.setProperty( '--push', push.toFixed( 4 ) );
+			g3d.style.setProperty( '--in', reveal.toFixed( 4 ) );
+			g3d.classList.toggle( 'is-live', reveal > 0.5 );
+
+			paintCorridor( clamp( ( p - ENTRY_END ) / ( 1 - ENTRY_END ), 0, 1 ) );
+		}
+
+		/* Ease toward the scroll position instead of snapping to each notch. */
+		function sceneTick() {
+			var delta = targetP - shownP;
+
+			if ( Math.abs( delta ) < 0.0004 ) {
+				shownP = targetP;
+				paintScene( shownP );
+				sceneTicking = false;
+				return;
+			}
+
+			shownP += delta * 0.15;
+			paintScene( shownP );
+			window.requestAnimationFrame( sceneTick );
+		}
+
+		function aimScene( y ) {
+			var p = clamp( ( y - sceneTop ) / sceneSpan, 0, 1 );
+
+			if ( Math.abs( p - targetP ) < 0.0002 ) {
+				return;
+			}
+
+			targetP = p;
+
+			if ( ! sceneTicking ) {
+				sceneTicking = true;
+				window.requestAnimationFrame( sceneTick );
+			}
+		}
+
+		function layoutGallery() {
+			spacing = window.innerWidth < 780 ? 320 : 430;
+
+			visible.forEach( function ( frame, i ) {
+				frame.style.setProperty( '--i', i );
+				frame.style.setProperty( '--side', ( 0 === i % 2 ) ? -1 : 1 );
+				frame.style.setProperty( '--z', -( startDepth + i * spacing ) + 'px' );
+			} );
+
+			/* Stop exactly when the last frame passes the camera, so the
+			   corridor ends on a project instead of an empty hall. */
+			depth = startDepth + Math.max( 0, visible.length - 1 ) * spacing + 180;
+		}
+
+		layoutGallery();
+		measureScene();
+
+		B44.registerScrollScene( aimScene );
+
+		window.addEventListener( 'resize', function () {
+			measureScene();
+			layoutGallery();
+			targetP = shownP = clamp( ( ( window.pageYOffset || 0 ) - sceneTop ) / sceneSpan, 0, 1 );
+			paintScene( shownP );
+		} );
+
+		/* A restored scroll position must not show the unpushed frame. */
+		targetP = shownP = clamp( ( ( window.pageYOffset || doc.documentElement.scrollTop ) - sceneTop ) / sceneSpan, 0, 1 );
+		paintScene( shownP );
+
+		/* Gentle pointer parallax on desktop only. */
+		if ( window.matchMedia( '(hover: hover) and (pointer: fine)' ).matches ) {
+			var pointerX = 0;
+			var pointerY = 0;
+			var targetX = 0;
+			var targetY = 0;
+			var tiltFrame = 0;
+
+			var tilt = function () {
+				pointerX += ( targetX - pointerX ) * 0.08;
+				pointerY += ( targetY - pointerY ) * 0.08;
+				hall.style.setProperty( '--tilt-y', ( pointerX * 3 ).toFixed( 2 ) + 'deg' );
+				hall.style.setProperty( '--tilt-x', ( -pointerY * 2 ).toFixed( 2 ) + 'deg' );
+
+				tiltFrame = ( Math.abs( targetX - pointerX ) > 0.002 || Math.abs( targetY - pointerY ) > 0.002 )
+					? window.requestAnimationFrame( tilt )
+					: 0;
+			};
+
+			window.addEventListener( 'mousemove', function ( event ) {
+				targetX = ( event.clientX / window.innerWidth - 0.5 ) * 2;
+				targetY = ( event.clientY / window.innerHeight - 0.5 ) * 2;
+
+				if ( ! tiltFrame ) {
+					tiltFrame = window.requestAnimationFrame( tilt );
+				}
+			}, { passive: true } );
+		}
+
+		/* Category chips re-hang the corridor with the matching frames. */
+		if ( filterWrap ) {
+			filterWrap.addEventListener( 'click', function ( event ) {
+				var chip = event.target.closest( '[data-b44-g3d-filter]' );
+
+				if ( ! chip ) {
+					return;
+				}
+
+				var term = chip.getAttribute( 'data-term' ) || '';
+
+				Array.prototype.forEach.call( filterWrap.querySelectorAll( '[data-b44-g3d-filter]' ), function ( item ) {
+					var active = item === chip;
+					item.classList.toggle( 'is-active', active );
+					item.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
+				} );
+
+				visible = frames.filter( function ( frame ) {
+					if ( ! term ) {
+						return true;
+					}
+
+					return ( frame.getAttribute( 'data-terms' ) || '' ).split( ' ' ).indexOf( term ) !== -1;
+				} );
+
+				frames.forEach( function ( frame ) {
+					frame.classList.toggle( 'is-out', visible.indexOf( frame ) === -1 );
+				} );
+
+				layoutGallery();
+				paintScene( shownP );
+			} );
+		}
+
+		/* Click a frame: pull it toward the camera, then open the viewer. */
+		g3d.addEventListener( 'click', function ( event ) {
+			var frame = event.target.closest( '[data-b44-g3d-frame]' );
+
+			if ( ! frame || ! B44.openLightbox ) {
+				return;
+			}
+
+			event.preventDefault();
+			event.stopPropagation();
+
+			var payload;
+
+			try {
+				payload = JSON.parse( frame.getAttribute( 'data-b44-lightbox' ) || '' );
+			} catch ( error ) {
+				return;
+			}
+
+			var sequence = [];
+
+			visible.forEach( function ( item ) {
+				try {
+					var parsed = JSON.parse( item.getAttribute( 'data-b44-lightbox' ) || '' );
+
+					if ( parsed && parsed.items && parsed.items.length ) {
+						sequence.push( parsed );
+					}
+				} catch ( error ) {
+					/* Skip a frame with a broken payload. */
+				}
+			} );
+
+			var startIndex = sequence.map( function ( item ) {
+				return item.url;
+			} ).indexOf( payload.url );
+
+			frame.classList.add( 'is-focus' );
+			window.clearTimeout( focusTimer );
+			focusTimer = window.setTimeout( function () {
+				frame.classList.remove( 'is-focus' );
+				B44.openLightbox( payload, 0, sequence, startIndex < 0 ? 0 : startIndex );
+			}, 360 );
+		} );
+	}
+
 	/* Smooth in-page anchors that respect the sticky header. */
 	doc.addEventListener( 'click', function ( event ) {
 		var link = event.target.closest( 'a[href^="#"]' );
@@ -614,6 +918,18 @@
 		}
 
 		event.preventDefault();
+
+		/* The gallery lives inside the pinned hero: aim at the point where the
+		   corridor is already open instead of the section's top edge. */
+		var scene = doc.querySelector( '[data-b44-hero]' );
+
+		if ( scene && scene.contains( target ) && ! scene.classList.contains( 'hero-section--flat' ) ) {
+			var sceneTop = scene.getBoundingClientRect().top + window.pageYOffset;
+			var sceneSpan = Math.max( 1, scene.offsetHeight - window.innerHeight );
+
+			window.scrollTo( { top: sceneTop + sceneSpan * 0.42, behavior: reduceMotion ? 'auto' : 'smooth' } );
+			return;
+		}
 
 		var offset = header ? header.offsetHeight + 8 : 0;
 		var top = target.getBoundingClientRect().top + window.pageYOffset - offset;

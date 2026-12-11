@@ -13,7 +13,7 @@ while ( have_posts() ) :
 	<article id="post-<?php the_ID(); ?>" <?php post_class( 'b44-page' ); ?>>
 		<header class="b44-page-head">
 			<div class="b44-shell b44-page-head__inner">
-				<p class="eyebrow"><?php esc_html_e( 'بیس ۴۴', 'base-44' ); ?></p>
+				<p class="eyebrow"><?php esc_html_e( 'استودیو گرافیک', 'base-44' ); ?></p>
 				<h1><?php the_title(); ?></h1>
 			</div>
 		</header>

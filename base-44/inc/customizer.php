@@ -18,14 +18,18 @@ function b44_defaults() {
 	return array(
 		'hero_image'        => B44_URI . '/assets/img/hero.jpg',
 		'hero_eyebrow'      => __( 'استودیو طراحی گرافیک و تدوین ویدیو', 'base-44' ),
-		'hero_title'        => __( 'بیس ۴۴', 'base-44' ),
-		'hero_title_latin'  => 'BASE 44',
+		'hero_title'        => __( 'استودیو گرافیک حنانه پوربهزاد', 'base-44' ),
+		'hero_title_latin'  => 'HANANEH POURBEHZAD GRAPHIC STUDIO',
 		'hero_subtitle'     => __( 'هویت بصری، محتوای شبکه‌های اجتماعی و ویدیویی که دیده می‌شود؛ با دقت کارگاه چاپ و وسواس یک استودیو.', 'base-44' ),
 		'hero_cta_label'    => __( 'مشاهده نمونه‌کارها', 'base-44' ),
 		'hero_cta_url'      => '#portfolio',
 		'hero_cta2_label'   => __( 'گفتگو در تلگرام', 'base-44' ),
-		'brand_name'        => __( 'حنانه پوربهزاد', 'base-44' ),
-		'brand_latin'       => 'HANANEH POURBEHZAD',
+		'brand_name'        => __( 'استودیو گرافیک حنانه پوربهزاد', 'base-44' ),
+		'brand_latin'       => 'HANANEH POURBEHZAD GRAPHIC STUDIO',
+		'brand_mark'        => 'ح',
+		'gallery_title'     => __( 'گالری سه‌بعدی استودیو', 'base-44' ),
+		'gallery_lead'      => __( 'با اسکرول در راهروی گالری جلو بروید؛ روی هر قاب کلیک کنید تا در نمای نزدیک باز شود.', 'base-44' ),
+		'gallery_count'     => 10,
 		'telegram'          => 'hanapb',
 		'email'             => get_option( 'admin_email' ),
 		'phone'             => '',
@@ -57,8 +61,8 @@ function b44_customize_register( $wp_customize ) {
 	$defaults = b44_defaults();
 
 	$wp_customize->add_panel( 'b44_panel', array(
-		'title'       => __( 'تنظیمات بیس ۴۴', 'base-44' ),
-		'description' => __( 'محتوای صفحه اصلی، اطلاعات تماس و فرم سفارش.', 'base-44' ),
+		'title'       => __( 'تنظیمات استودیو گرافیک', 'base-44' ),
+		'description' => __( 'محتوای صفحه اصلی، گالری سه‌بعدی، اطلاعات تماس و فرم سفارش.', 'base-44' ),
 		'priority'    => 20,
 	) );
 
@@ -101,7 +105,8 @@ function b44_customize_register( $wp_customize ) {
 
 	$identity = array(
 		'brand_name'  => array( __( 'نام نمایشی', 'base-44' ), 'text' ),
-		'brand_latin' => array( __( 'نام لاتین', 'base-44' ), 'text' ),
+		'brand_latin' => array( __( 'زیرنویس لاتین', 'base-44' ), 'text' ),
+		'brand_mark'  => array( __( 'نشانه کنار لوگو (یک یا دو حرف)', 'base-44' ), 'text' ),
 		'telegram'    => array( __( 'تلگرام (آی‌دی بدون @ یا لینک کامل)', 'base-44' ), 'text' ),
 		'email'       => array( __( 'ایمیل', 'base-44' ), 'email' ),
 		'phone'       => array( __( 'تلفن (اختیاری)', 'base-44' ), 'text' ),
@@ -158,6 +163,17 @@ function b44_customize_register( $wp_customize ) {
 			'latest'   => __( 'آخرین پروژه‌ها', 'base-44' ),
 		),
 	) );
+
+	/* ---------------------------------------------------------- 3D gallery */
+	$wp_customize->add_section( 'b44_gallery', array(
+		'title'       => __( 'گالری سه‌بعدی', 'base-44' ),
+		'description' => __( 'صحنه‌ای که با اسکرول از صفحه لپ‌تاپ وارد آن می‌شوید. پروژه‌ها از بخش «نمونه‌کارها» خوانده می‌شوند.', 'base-44' ),
+		'panel'       => 'b44_panel',
+	) );
+
+	b44_add_setting( $wp_customize, 'b44_gallery', 'gallery_title', __( 'عنوان گالری', 'base-44' ), $defaults['gallery_title'], 'text' );
+	b44_add_setting( $wp_customize, 'b44_gallery', 'gallery_lead', __( 'توضیح کوتاه گالری', 'base-44' ), $defaults['gallery_lead'], 'textarea' );
+	b44_add_setting( $wp_customize, 'b44_gallery', 'gallery_count', __( 'تعداد قاب‌های گالری', 'base-44' ), $defaults['gallery_count'], 'number' );
 
 	/* -------------------------------------------------------------- Inquiry */
 	$wp_customize->add_section( 'b44_inquiry', array(

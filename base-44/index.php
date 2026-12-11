@@ -17,7 +17,7 @@ if ( is_search() ) {
 ?>
 <header class="b44-page-head">
 	<div class="b44-shell b44-page-head__inner">
-		<p class="eyebrow"><?php esc_html_e( 'استودیو بیس ۴۴', 'base-44' ); ?></p>
+		<p class="eyebrow"><?php esc_html_e( 'استودیو گرافیک حنانه پوربهزاد', 'base-44' ); ?></p>
 		<h1><?php echo esc_html( $b44_title ); ?></h1>
 	</div>
 </header>
