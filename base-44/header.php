@@ -1,6 +1,6 @@
 <?php
 /**
- * Site header.
+ * Site header: floating vellum navigation bar.
  *
  * @package Base44
  */
@@ -24,13 +24,23 @@
 	<header id="masthead" class="b44-header" data-b44-header>
 		<span class="b44-progress" data-b44-progress aria-hidden="true"></span>
 
-		<div class="b44-shell b44-header__inner">
+		<div class="b44-header__inner">
 			<a class="b44-brand" href="<?php echo esc_url( home_url( '/' ) ); ?>" rel="home">
-				<span class="b44-brand__mark" aria-hidden="true">۴۴</span>
-				<span class="b44-brand__text">
-					<span class="b44-brand__name"><?php echo esc_html( b44_opt( 'brand_name' ) ); ?></span>
-					<span class="b44-brand__latin"><?php echo esc_html( b44_opt( 'brand_latin' ) ); ?></span>
-				</span>
+				<?php if ( has_custom_logo() ) : ?>
+					<?php
+					$b44_logo_id = get_theme_mod( 'custom_logo' );
+					echo wp_get_attachment_image( $b44_logo_id, 'full', false, array(
+						'class' => 'b44-brand__logo',
+						'alt'   => get_bloginfo( 'name' ),
+					) );
+					?>
+				<?php else : ?>
+					<span class="b44-brand__mark" aria-hidden="true">ح</span>
+					<span class="b44-brand__text">
+						<span class="b44-brand__name"><?php echo esc_html( b44_opt( 'brand_name' ) ); ?></span>
+						<span class="b44-brand__latin"><?php echo esc_html( b44_opt( 'brand_latin' ) ); ?></span>
+					</span>
+				<?php endif; ?>
 				<span class="screen-reader-text"><?php echo esc_html( get_bloginfo( 'name' ) ); ?></span>
 			</a>
 
@@ -47,12 +57,10 @@
 			</nav>
 
 			<div class="b44-header__actions">
-				<?php if ( b44_telegram_url() ) : ?>
-					<a class="b44-header__cta" href="<?php echo esc_url( b44_telegram_url() ); ?>" target="_blank" rel="noopener noreferrer">
-						<?php echo b44_icon( 'telegram' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-						<span><?php esc_html_e( 'گفتگو در تلگرام', 'base-44' ); ?></span>
-					</a>
-				<?php endif; ?>
+				<a class="b44-header__cta" href="<?php echo esc_url( b44_cta_url( 'start_project_url', '/#contact' ) ); ?>">
+					<span><?php echo esc_html( b44_opt( 'start_project_label' ) ); ?></span>
+					<?php echo b44_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</a>
 
 				<button class="b44-burger" type="button" aria-expanded="false" aria-controls="site-navigation" data-b44-burger>
 					<span class="b44-burger__box" aria-hidden="true">

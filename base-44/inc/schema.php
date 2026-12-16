@@ -90,7 +90,7 @@ function b44_structured_data() {
 	$home     = home_url( '/' );
 	$name     = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 	$person   = wp_specialchars_decode( (string) b44_opt( 'brand_name' ), ENT_QUOTES );
-	$same_as  = array_values( array_filter( array( b44_telegram_url(), b44_instagram_url() ) ) );
+	$same_as  = array_values( array_filter( wp_list_pluck( b44_social_links(), 'url' ) ) );
 	$graph    = array();
 
 	$graph[] = array(
@@ -98,9 +98,12 @@ function b44_structured_data() {
 		'@id'         => $home . '#person',
 		'name'        => $person,
 		'url'         => $home,
-		'jobTitle'    => __( 'طراح گرافیک و تدوینگر ویدیو', 'base-44' ),
+		'image'       => b44_hero_image_url(),
+		'jobTitle'    => __( 'طراح گرافیک و هویت بصری', 'base-44' ),
+		'description' => wp_strip_all_tags( (string) b44_opt( 'about_text' ) ),
 		'email'       => b44_email() ? 'mailto:' . b44_email() : '',
 		'sameAs'      => $same_as,
+		'knowsAbout'  => array( __( 'هویت بصری', 'base-44' ), __( 'طراحی لوگو', 'base-44' ), __( 'طراحی پوستر', 'base-44' ), __( 'طراحی گرافیک', 'base-44' ) ),
 	);
 
 	$graph[] = array(
@@ -135,6 +138,58 @@ function b44_structured_data() {
 			'description' => b44_meta_description(),
 			'image'       => get_the_post_thumbnail_url( get_the_ID(), 'b44-wide' ) ?: '',
 			'about'       => wp_strip_all_tags( get_post_meta( get_the_ID(), '_b44_client', true ) ),
+		);
+	}
+
+	if ( is_front_page() ) {
+		$faqs = b44_get_faqs();
+
+		if ( $faqs ) {
+			$questions = array();
+
+			foreach ( $faqs as $faq ) {
+				$questions[] = array(
+					'@type'          => 'Question',
+					'name'           => wp_strip_all_tags( get_the_title( $faq ) ),
+					'acceptedAnswer' => array(
+						'@type' => 'Answer',
+						'text'  => wp_strip_all_tags( get_the_content( null, false, $faq ) ),
+					),
+				);
+			}
+
+			$graph[] = array(
+				'@type'      => 'FAQPage',
+				'@id'        => $home . '#faq',
+				'mainEntity' => $questions,
+			);
+		}
+	}
+
+	if ( is_singular( 'portfolio' ) ) {
+		$graph[] = array(
+			'@type'           => 'BreadcrumbList',
+			'@id'             => get_permalink() . '#breadcrumb',
+			'itemListElement' => array(
+				array(
+					'@type'    => 'ListItem',
+					'position' => 1,
+					'name'     => __( 'صفحه اصلی', 'base-44' ),
+					'item'     => $home,
+				),
+				array(
+					'@type'    => 'ListItem',
+					'position' => 2,
+					'name'     => __( 'نمونه‌کارها', 'base-44' ),
+					'item'     => get_post_type_archive_link( 'portfolio' ),
+				),
+				array(
+					'@type'    => 'ListItem',
+					'position' => 3,
+					'name'     => get_the_title(),
+					'item'     => get_permalink(),
+				),
+			),
 		);
 	}
 

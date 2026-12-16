@@ -38,9 +38,12 @@ function b44_ajax_filter_portfolio() {
 	ob_start();
 
 	if ( $query->have_posts() ) {
+		$index = 0;
+
 		while ( $query->have_posts() ) {
 			$query->the_post();
-			b44_portfolio_card( get_the_ID() );
+			b44_portfolio_card( get_the_ID(), true, $index );
+			$index++;
 		}
 	} else {
 		echo '<p class="b44-empty">' . esc_html__( 'در این دسته هنوز پروژه‌ای منتشر نشده است.', 'base-44' ) . '</p>';

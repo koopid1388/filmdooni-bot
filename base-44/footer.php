@@ -1,11 +1,12 @@
 <?php
 /**
- * Site footer, contact strip, lightbox shell.
+ * Site footer: contact strip, navigation, social links.
  *
  * @package Base44
  */
 
 $b44_channels = b44_contact_channels();
+$b44_social   = b44_social_links();
 $b44_year     = b44_fa_digits( wp_date( 'Y' ) );
 ?>
 	</main>
@@ -13,10 +14,10 @@ $b44_year     = b44_fa_digits( wp_date( 'Y' ) );
 	<footer id="colophon" class="b44-footer">
 		<div class="b44-shell b44-footer__grid">
 			<div class="b44-footer__brand">
-				<span class="b44-brand__mark" aria-hidden="true">۴۴</span>
+				<span class="b44-brand__mark" aria-hidden="true">ح</span>
 				<p class="b44-footer__name"><?php echo esc_html( b44_opt( 'brand_name' ) ); ?></p>
 				<p class="b44-footer__latin"><?php echo esc_html( b44_opt( 'brand_latin' ) ); ?></p>
-				<p class="b44-footer__tagline"><?php echo esc_html( b44_opt( 'hero_eyebrow' ) ); ?></p>
+				<p class="b44-footer__tagline"><?php echo esc_html( b44_opt( 'footer_tagline' ) ); ?></p>
 			</div>
 
 			<nav class="b44-footer__nav" aria-label="<?php esc_attr_e( 'منوی پابرگ', 'base-44' ); ?>">
@@ -27,7 +28,7 @@ $b44_year     = b44_fa_digits( wp_date( 'Y' ) );
 					'container'      => false,
 					'menu_class'     => 'b44-footer__list',
 					'depth'          => 1,
-					'fallback_cb'    => 'b44_nav_fallback',
+					'fallback_cb'    => 'b44_footer_nav_fallback',
 				) );
 				?>
 			</nav>
@@ -39,7 +40,7 @@ $b44_year     = b44_fa_digits( wp_date( 'Y' ) );
 						<li>
 							<a href="<?php echo esc_url( $b44_channel['url'] ); ?>"<?php echo ! empty( $b44_channel['external'] ) ? ' target="_blank" rel="noopener noreferrer"' : ''; ?>>
 								<?php echo b44_icon( $b44_channel['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-								<span dir="<?php echo is_rtl() && ! preg_match( '/[\x{0600}-\x{06FF}]/u', $b44_channel['value'] ) ? 'ltr' : 'rtl'; ?>"><?php echo esc_html( $b44_channel['value'] ); ?></span>
+								<span dir="<?php echo b44_text_dir( $b44_channel['value'] ); ?>"><?php echo esc_html( $b44_channel['value'] ); ?></span>
 							</a>
 						</li>
 					<?php endforeach; ?>
@@ -48,14 +49,30 @@ $b44_year     = b44_fa_digits( wp_date( 'Y' ) );
 					<p class="b44-footer__location"><?php echo esc_html( b44_opt( 'location' ) ); ?></p>
 				<?php endif; ?>
 			</div>
+
+			<div class="b44-footer__follow">
+				<h2 class="b44-footer__title"><?php esc_html_e( 'شبکه‌های اجتماعی', 'base-44' ); ?></h2>
+				<?php if ( $b44_social ) : ?>
+					<ul class="b44-footer__social" role="list">
+						<?php foreach ( $b44_social as $b44_item ) : ?>
+							<li>
+								<a href="<?php echo esc_url( $b44_item['url'] ); ?>" target="_blank" rel="noopener noreferrer"
+									aria-label="<?php echo esc_attr( $b44_item['label'] ); ?>">
+									<?php echo b44_icon( $b44_item['icon'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+								</a>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			</div>
 		</div>
 
 		<div class="b44-shell b44-footer__bar">
 			<p class="b44-footer__copy">
 				<?php
 				printf(
-					/* translators: 1: current year, 2: studio name */
-					esc_html__( '© %1$s — %2$s. تمام حقوق محفوظ است.', 'base-44' ),
+					/* translators: 1: current year, 2: brand name */
+					esc_html__( '© %1$s — تمامی حقوق این وب‌سایت متعلق به %2$s است.', 'base-44' ),
 					esc_html( $b44_year ),
 					esc_html( b44_opt( 'brand_name' ) )
 				);

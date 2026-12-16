@@ -53,8 +53,13 @@ services:
     volumes:
       - wpdata:/var/www/html
       - ${BASE44_PROJECT_ROOT}/base-44:/var/www/html/wp-content/themes/base-44
+      # Preview-only mu-plugin: the proxy rewrites Host, which would otherwise
+      # make WordPress redirect to itself. Inert unless BASE44_PREVIEW_MODE=1.
+      - ${BASE44_PROJECT_ROOT}/.base44/preview.php:/var/www/html/wp-content/mu-plugins/b44-preview.php:ro
     healthcheck:
-      test: ["CMD-SHELL", "php -r 'exit(@file_get_contents(\"http://127.0.0.1/wp-login.php\") ? 0 : 1);'"]
+      # curl ships with the WordPress image; the PHP http wrapper returns an
+      # empty body for the pre-install 302 and made the old probe fail.
+      test: ["CMD-SHELL", "curl -fsS -m 5 -o /dev/null http://127.0.0.1/wp-login.php || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 6

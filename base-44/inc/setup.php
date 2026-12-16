@@ -24,6 +24,39 @@ function b44_setup() {
 		'flex-height' => true,
 		'flex-width'  => true,
 	) );
+	add_theme_support( 'editor-color-palette', array(
+		array(
+			'name'  => __( 'شکری روشن', 'base-44' ),
+			'slug'  => 'ivory',
+			'color' => '#FAF8F4',
+		),
+		array(
+			'name'  => __( 'کرم', 'base-44' ),
+			'slug'  => 'cream',
+			'color' => '#F5EFE7',
+		),
+		array(
+			'name'  => __( 'شنی', 'base-44' ),
+			'slug'  => 'sand',
+			'color'  => '#E8DED2',
+		),
+		array(
+			'name'  => __( 'بژ گرم', 'base-44' ),
+			'slug'  => 'beige',
+			'color' => '#D8C2AA',
+		),
+		array(
+			'name'  => __( 'طلایی شامپاینی', 'base-44' ),
+			'slug'  => 'gold',
+			'color' => '#C5A477',
+		),
+		array(
+			'name'  => __( 'قهوه‌ای اسپرسو', 'base-44' ),
+			'slug'  => 'espresso',
+			'color' => '#302923',
+		),
+	) );
+
 	add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
 	add_theme_support( 'responsive-embeds' );
 	add_theme_support( 'align-wide' );
@@ -51,12 +84,13 @@ add_action( 'after_setup_theme', 'b44_setup' );
  */
 function b44_activate_theme() {
 	$defaults = array(
-		'social-media'    => 'شبکه‌های اجتماعی (پست و استوری)',
-		'reels-covers'    => 'کاور ریلز',
-		'banners'         => 'بنر و بیلبورد',
-		'brand-identity'  => 'هویت بصری، چاپ و کاتالوگ',
-		'nfc-cards'       => 'کارت ویزیت NFC',
-		'video-editing'   => 'تدوین ویدیو تبلیغاتی',
+		'brand-identity' => 'هویت بصری و برندینگ',
+		'logo-design'    => 'طراحی لوگو',
+		'poster-design'  => 'طراحی پوستر',
+		'banner-design'  => 'طراحی بنر',
+		'social-media'   => 'طراحی شبکه‌های اجتماعی',
+		'advertising'    => 'طراحی تبلیغاتی',
+		'video-editing'  => 'تدوین ویدئو',
 	);
 
 	foreach ( $defaults as $slug => $name ) {

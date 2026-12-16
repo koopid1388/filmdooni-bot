@@ -13,7 +13,11 @@ while ( have_posts() ) :
 	<article id="post-<?php the_ID(); ?>" <?php post_class( 'b44-single' ); ?>>
 		<header class="b44-page-head">
 			<div class="b44-shell b44-page-head__inner">
-				<p class="eyebrow"><?php echo esc_html( b44_fa_digits( get_the_date() ) ); ?></p>
+				<p class="eyebrow">
+					<time datetime="<?php echo esc_attr( get_the_date( 'c' ) ); ?>"><?php echo esc_html( b44_fa_digits( get_the_date() ) ); ?></time>
+					<span aria-hidden="true">·</span>
+					<?php echo esc_html( b44_reading_time( get_the_ID() ) ); ?>
+				</p>
 				<h1><?php the_title(); ?></h1>
 				<?php if ( has_excerpt() ) : ?>
 					<p class="lead"><?php echo esc_html( get_the_excerpt() ); ?></p>
@@ -21,22 +25,23 @@ while ( have_posts() ) :
 			</div>
 		</header>
 
-		<?php if ( has_post_thumbnail() ) : ?>
-			<div class="b44-shell">
+		<div class="b44-shell">
+			<?php if ( has_post_thumbnail() ) : ?>
 				<figure class="b44-single__media">
 					<?php the_post_thumbnail( 'b44-wide', array( 'fetchpriority' => 'high', 'decoding' => 'async' ) ); ?>
 				</figure>
-			</div>
-		<?php endif; ?>
+			<?php endif; ?>
 
-		<div class="b44-shell b44-prose">
-			<?php the_content(); ?>
-			<?php
-			wp_link_pages( array(
-				'before' => '<nav class="b44-page__pages">' . esc_html__( 'صفحات:', 'base-44' ),
-				'after'  => '</nav>',
-			) );
-			?>
+			<div class="b44-prose">
+				<?php
+				the_content();
+
+				wp_link_pages( array(
+					'before' => '<nav class="b44-page__pages">' . esc_html__( 'صفحات:', 'base-44' ),
+					'after'  => '</nav>',
+				) );
+				?>
+			</div>
 		</div>
 
 		<nav class="b44-shell b44-project__nav" aria-label="<?php esc_attr_e( 'پیمایش نوشته‌ها', 'base-44' ); ?>">
@@ -59,7 +64,7 @@ while ( have_posts() ) :
 		</nav>
 
 		<?php if ( comments_open() || get_comments_number() ) : ?>
-			<div class="b44-shell b44-page__comments">
+			<div class="b44-shell b44-single__comments">
 				<?php comments_template(); ?>
 			</div>
 		<?php endif; ?>

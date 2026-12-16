@@ -1,6 +1,6 @@
 <?php
 /**
- * Single project.
+ * Single project: an editorial case study.
  *
  * @package Base44
  */
@@ -10,14 +10,20 @@ get_header();
 while ( have_posts() ) :
 	the_post();
 
-	$b44_payload = b44_lightbox_payload( get_the_ID() );
-	$b44_terms   = get_the_terms( get_the_ID(), 'portfolio_category' );
-	$b44_client  = get_post_meta( get_the_ID(), '_b44_client', true );
-	$b44_year    = get_post_meta( get_the_ID(), '_b44_year', true );
-	$b44_notes   = get_post_meta( get_the_ID(), '_b44_notes', true );
-	$b44_media   = get_post_meta( get_the_ID(), '_b44_media_type', true ) ?: 'image';
-	$b44_gallery = 'gallery' === $b44_media ? b44_get_gallery_ids( get_the_ID() ) : array();
-	$b44_video   = 'video' === $b44_media ? get_post_meta( get_the_ID(), '_b44_video_url', true ) : '';
+	$b44_payload  = b44_lightbox_payload( get_the_ID() );
+	$b44_terms    = get_the_terms( get_the_ID(), 'portfolio_category' );
+	$b44_client   = get_post_meta( get_the_ID(), '_b44_client', true );
+	$b44_year     = get_post_meta( get_the_ID(), '_b44_year', true );
+	$b44_notes    = get_post_meta( get_the_ID(), '_b44_notes', true );
+	$b44_media    = get_post_meta( get_the_ID(), '_b44_media_type', true ) ?: 'image';
+	$b44_gallery  = b44_get_gallery_ids( get_the_ID() );
+	$b44_video    = 'video' === $b44_media ? get_post_meta( get_the_ID(), '_b44_video_url', true ) : '';
+	$b44_case     = array(
+		__( 'اهداف پروژه', 'base-44' )    => get_post_meta( get_the_ID(), '_b44_objective', true ),
+		__( 'کانسپت خلاقانه', 'base-44' ) => get_post_meta( get_the_ID(), '_b44_concept', true ),
+		__( 'فرآیند طراحی', 'base-44' )   => get_post_meta( get_the_ID(), '_b44_process', true ),
+	);
+	$b44_case     = array_filter( $b44_case );
 	?>
 	<article id="post-<?php the_ID(); ?>" <?php post_class( 'b44-project' ); ?>>
 		<header class="b44-shell b44-project__head">
@@ -25,6 +31,7 @@ while ( have_posts() ) :
 				<?php if ( $b44_terms && ! is_wp_error( $b44_terms ) ) : ?>
 					<p class="eyebrow"><?php echo esc_html( implode( ' · ', wp_list_pluck( $b44_terms, 'name' ) ) ); ?></p>
 				<?php endif; ?>
+
 				<h1 class="b44-project__title"><?php the_title(); ?></h1>
 
 				<?php if ( has_excerpt() ) : ?>
@@ -76,6 +83,17 @@ while ( have_posts() ) :
 		<div class="b44-shell b44-project__body">
 			<div class="b44-project__content b44-prose">
 				<?php the_content(); ?>
+
+				<?php if ( $b44_case ) : ?>
+					<div class="b44-case">
+						<?php foreach ( $b44_case as $b44_label => $b44_text ) : ?>
+							<section class="b44-case__block">
+								<h2 class="b44-case__title"><?php echo esc_html( $b44_label ); ?></h2>
+								<p class="b44-case__text"><?php echo esc_html( $b44_text ); ?></p>
+							</section>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
 			</div>
 
 			<aside class="b44-project__aside">
@@ -89,17 +107,19 @@ while ( have_posts() ) :
 				<?php if ( $b44_video ) : ?>
 					<div class="b44-project__notes">
 						<h2 class="b44-project__subtitle"><?php esc_html_e( 'ویدیو', 'base-44' ); ?></h2>
-						<button type="button" class="btn-ghost" data-b44-lightbox="<?php echo esc_attr( wp_json_encode( $b44_payload ) ); ?>">
+						<button type="button" class="btn btn-sm" data-b44-lightbox="<?php echo esc_attr( wp_json_encode( $b44_payload ) ); ?>">
 							<?php echo b44_icon( 'play' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							<span><?php esc_html_e( 'پخش ویدیو', 'base-44' ); ?></span>
 						</button>
 					</div>
 				<?php endif; ?>
 
-				<a class="b44-project__cta" href="<?php echo esc_url( home_url( '/#inquiry' ) ); ?>">
+				<a class="b44-project__cta" href="<?php echo esc_url( home_url( '/#contact' ) ); ?>">
 					<span><?php esc_html_e( 'پروژه‌ای مشابه دارید؟', 'base-44' ); ?></span>
-					<strong><?php esc_html_e( 'شروع گفتگو', 'base-44' ); ?></strong>
-					<?php echo b44_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<strong>
+						<?php esc_html_e( 'شروع گفتگو', 'base-44' ); ?>
+						<?php echo b44_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</strong>
 				</a>
 			</aside>
 		</div>
@@ -119,6 +139,40 @@ while ( have_posts() ) :
 					<?php endforeach; ?>
 				</ul>
 			</div>
+		<?php endif; ?>
+
+		<?php
+		$b44_related = new WP_Query( array(
+			'post_type'      => 'portfolio',
+			'posts_per_page' => 3,
+			'post__not_in'   => array( get_the_ID() ),
+			'orderby'        => 'rand',
+			'no_found_rows'  => true,
+		) );
+		?>
+		<?php if ( $b44_related->have_posts() ) : ?>
+			<section class="b44-section b44-section--cream b44-related" aria-labelledby="related-title">
+				<div class="b44-shell">
+					<header class="b44-section__head">
+						<div>
+							<p class="eyebrow"><?php esc_html_e( 'پروژه‌های مرتبط', 'base-44' ); ?></p>
+							<h2 id="related-title"><?php esc_html_e( 'کارهای دیگری که ممکن است دوست داشته باشید', 'base-44' ); ?></h2>
+						</div>
+					</header>
+
+					<div class="b44-grid">
+						<?php
+						$b44_related_index = 0;
+						while ( $b44_related->have_posts() ) :
+							$b44_related->the_post();
+							b44_portfolio_card( get_the_ID(), true, $b44_related_index );
+							$b44_related_index++;
+						endwhile;
+						wp_reset_postdata();
+						?>
+					</div>
+				</div>
+			</section>
 		<?php endif; ?>
 
 		<nav class="b44-shell b44-project__nav" aria-label="<?php esc_attr_e( 'پیمایش پروژه‌ها', 'base-44' ); ?>">

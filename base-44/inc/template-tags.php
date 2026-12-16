@@ -23,6 +23,55 @@ function b44_fa_digits( $value ) {
 }
 
 /**
+ * Text direction for a mixed value.
+ *
+ * @param string $value Raw value.
+ * @return string
+ */
+function b44_text_dir( $value ) {
+	return preg_match( '/[\x{0600}-\x{06FF}]/u', (string) $value ) ? 'rtl' : 'ltr';
+}
+
+/**
+ * A multi-line setting as an array of trimmed lines.
+ *
+ * @param string $key Setting key.
+ * @return string[]
+ */
+function b44_list_option( $key ) {
+	$raw   = (string) b44_opt( $key );
+	$lines = preg_split( '/\r\n|\r|\n/', $raw );
+	$lines = array_map( 'trim', (array) $lines );
+
+	return array_values( array_filter( $lines, 'strlen' ) );
+}
+
+/**
+ * A call-to-action URL: theme setting, or the given fallback.
+ *
+ * @param string $key      Setting key.
+ * @param string $fallback Fallback URL (anchor or path).
+ * @return string
+ */
+function b44_cta_url( $key, $fallback = '' ) {
+	$value = trim( (string) b44_opt( $key ) );
+
+	if ( '' === $value ) {
+		$value = $fallback;
+	}
+
+	if ( '' === $value ) {
+		return home_url( '/' );
+	}
+
+	if ( 0 === strpos( $value, '#' ) || preg_match( '#^(https?:|mailto:|tel:)#i', $value ) ) {
+		return $value;
+	}
+
+	return home_url( '/' . ltrim( $value, '/' ) );
+}
+
+/**
  * Telegram handle without the leading @.
  *
  * @return string
@@ -69,22 +118,65 @@ function b44_phone_url() {
 }
 
 /**
+ * Normalise a social handle into a profile URL.
+ *
+ * @param string $value    Stored value.
+ * @param string $base     Base URL without trailing slash.
+ * @param string $path     Optional path prefix.
+ * @return string
+ */
+function b44_profile_url( $value, $base, $path = '' ) {
+	$value = trim( (string) $value );
+
+	if ( ! $value ) {
+		return '';
+	}
+
+	if ( preg_match( '#^https?://#i', $value ) ) {
+		return $value;
+	}
+
+	$handle = ltrim( $value, '@' );
+
+	return rtrim( $base, '/' ) . '/' . ( $path ? $path . '/' : '' ) . rawurlencode( $handle );
+}
+
+/**
  * Instagram profile URL.
  *
  * @return string
  */
 function b44_instagram_url() {
-	$raw = trim( (string) b44_opt( 'instagram' ) );
+	return b44_profile_url( b44_opt( 'instagram' ), 'https://instagram.com' );
+}
 
-	if ( ! $raw ) {
-		return '';
+/**
+ * Social channels, ready for the social band and footer.
+ *
+ * @return array[]
+ */
+function b44_social_links() {
+	$links = array();
+
+	$map = array(
+		'instagram' => array( 'اینستاگرام', 'instagram', b44_instagram_url() ),
+		'behance'   => array( 'بی‌هنس', 'behance', b44_profile_url( b44_opt( 'behance' ), 'https://behance.net' ) ),
+		'linkedin'  => array( 'لینکدین', 'linkedin', b44_profile_url( b44_opt( 'linkedin' ), 'https://linkedin.com/in' ) ),
+		'telegram'  => array( 'تلگرام', 'telegram', b44_telegram_url() ),
+		'whatsapp'  => array( 'واتس‌اپ', 'whatsapp', b44_profile_url( preg_replace( '/[^\d]/', '', (string) b44_opt( 'whatsapp' ) ), 'https://wa.me' ) ),
+	);
+
+	foreach ( $map as $entry ) {
+		if ( $entry[2] ) {
+			$links[] = array(
+				'label' => $entry[0],
+				'icon'  => $entry[1],
+				'url'   => $entry[2],
+			);
+		}
 	}
 
-	if ( preg_match( '#^https?://#i', $raw ) ) {
-		return $raw;
-	}
-
-	return 'https://instagram.com/' . rawurlencode( ltrim( $raw, '@' ) );
+	return $links;
 }
 
 /**
@@ -95,7 +187,7 @@ function b44_instagram_url() {
 function b44_hero_image_url() {
 	$url = (string) b44_opt( 'hero_image' );
 
-	return $url ? $url : B44_URI . '/assets/img/hero.jpg';
+	return $url ? $url : B44_URI . '/assets/img/hero-studio.jpg';
 }
 
 /**
@@ -116,6 +208,52 @@ function b44_get_services( $limit = 0 ) {
 }
 
 /**
+ * Fallback service list, used until the owner adds their own.
+ *
+ * @return array[]
+ */
+function b44_service_fallback() {
+	return array(
+		array(
+			'title' => __( 'طراحی هویت بصری', 'base-44' ),
+			'latin' => 'Visual Identity',
+			'icon'  => 'identity',
+			'text'  => __( "تعریف شخصیت بصری برند.\nطراحی عناصر گرافیکی هماهنگ.", 'base-44' ),
+		),
+		array(
+			'title' => __( 'طراحی لوگو و برندینگ', 'base-44' ),
+			'latin' => 'Logo Design & Branding',
+			'icon'  => 'logo',
+			'text'  => __( "طراحی لوگوی اختصاصی.\nایجاد هویت متمایز برای کسب‌وکارها.", 'base-44' ),
+		),
+		array(
+			'title' => __( 'طراحی پوستر و بنر', 'base-44' ),
+			'latin' => 'Poster & Banner Design',
+			'icon'  => 'poster',
+			'text'  => __( "طراحی تبلیغات چاپی و دیجیتال.\nطراحی کمپین‌های بصری.", 'base-44' ),
+		),
+		array(
+			'title' => __( 'طراحی محتوای شبکه‌های اجتماعی', 'base-44' ),
+			'latin' => 'Social Media Design',
+			'icon'  => 'social',
+			'text'  => __( "طراحی پست و استوری.\nایجاد قالب‌های گرافیکی یکپارچه.", 'base-44' ),
+		),
+		array(
+			'title' => __( 'طراحی گرافیک تبلیغاتی', 'base-44' ),
+			'latin' => 'Advertising Design',
+			'icon'  => 'ad',
+			'text'  => __( 'طراحی محتوای تبلیغاتی و بازاریابی.', 'base-44' ),
+		),
+		array(
+			'title' => __( 'تدوین و ادیت ویدئو', 'base-44' ),
+			'latin' => 'Video Editing',
+			'icon'  => 'video',
+			'text'  => __( 'تدوین ویدئوهای تبلیغاتی و محتوای بصری.', 'base-44' ),
+		),
+	);
+}
+
+/**
  * Service titles, used by the inquiry form selector.
  *
  * @return string[]
@@ -128,17 +266,12 @@ function b44_inquiry_service_options() {
 	}
 
 	if ( ! $options ) {
-		$options = array(
-			__( 'طراحی گرافیک', 'base-44' ),
-			__( 'هویت بصری برند', 'base-44' ),
-			__( 'چاپ و کاتالوگ', 'base-44' ),
-			__( 'بنر و بیلبورد', 'base-44' ),
-			__( 'محتوای شبکه‌های اجتماعی', 'base-44' ),
-			__( 'تدوین ویدیو', 'base-44' ),
-		);
+		foreach ( b44_service_fallback() as $service ) {
+			$options[] = $service['title'];
+		}
 	}
 
-	$options[] = __( 'سایر / مشاوره', 'base-44' );
+	$options[] = __( 'سایر موارد', 'base-44' );
 
 	return $options;
 }
@@ -152,22 +285,31 @@ function b44_inquiry_service_options() {
  */
 function b44_icon( $name, $class = '' ) {
 	$paths = array(
-		'palette'  => '<path d="M12 3a9 9 0 1 0 0 18h1.6a1.9 1.9 0 0 0 0-3.8 1.6 1.6 0 0 1 0-3.2H16A5 5 0 0 0 21 9c0-3.3-4-6-9-6Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="14.5" cy="7.2" r="1"/>',
-		'diamond'  => '<path d="M12 3 4.5 9.2 12 21l7.5-11.8L12 3Z"/><path d="M4.5 9.2h15M12 3v18"/>',
-		'printer'  => '<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="1.5"/><path d="M7 13h10v7H7z"/>',
-		'billboard'=> '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M9 20l1.5-4M15 20l-1.5-4"/>',
-		'social'   => '<rect x="4" y="4" width="7" height="10" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/><rect x="4" y="16" width="7" height="4" rx="1.5"/>',
-		'film'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M3 14h5M16 10h5M16 14h5"/>',
-		'telegram' => '<path d="M21.5 4.5 2.8 11.3c-.9.3-.9 1.5 0 1.8l4.4 1.4 1.7 5.1c.3.8 1.3.9 1.8.3l2.4-2.6 4.5 3.3c.7.5 1.7.1 1.9-.8l3-13.3c.2-.9-.6-1.6-1.5-1.3Z"/><path d="m7.2 14.5 10.6-7.7-8.3 9"/>',
-		'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.4 8.4 6 8.4-6"/>',
-		'phone'    => '<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/>',
-		'instagram'=> '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',
-		'arrow'    => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-		'arrow-up' => '<path d="M12 19V5M6 11l6-6 6 6"/>',
-		'zoom'     => '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5"/>',
-		'close'    => '<path d="M6 6l12 12M18 6 6 18"/>',
-		'play'     => '<path d="M8 5.5v13l11-6.5-11-6.5Z"/>',
-		'grid'     => '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
+		'identity'  => '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="12" cy="12" r="3.4"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3"/>',
+		'logo'      => '<path d="M12 3.2 20.8 12 12 20.8 3.2 12Z"/><circle cx="12" cy="12" r="3.1"/>',
+		'poster'    => '<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h5M8 16h8"/>',
+		'social'    => '<rect x="4" y="4" width="7" height="10" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/><rect x="4" y="16" width="7" height="4" rx="1.5"/>',
+		'ad'        => '<path d="M4 10.5v3A1.5 1.5 0 0 0 5.5 15H8l7 4V5.5l-7 4H5.5A1.5 1.5 0 0 0 4 10.5Z"/><path d="M18.5 9.5a3.6 3.6 0 0 1 0 5"/>',
+		'video'     => '<rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="m15 12 6-3.8v7.6L15 12Z"/>',
+		'palette'   => '<path d="M12 3a9 9 0 1 0 0 18h1.6a1.9 1.9 0 0 0 0-3.8 1.6 1.6 0 0 1 0-3.2H16A5 5 0 0 0 21 9c0-3.3-4-6-9-6Z"/><circle cx="7.5" cy="10" r="1"/><circle cx="10" cy="6.8" r="1"/><circle cx="14.5" cy="7.2" r="1"/>',
+		'diamond'   => '<path d="M12 3 4.5 9.2 12 21l7.5-11.8L12 3Z"/><path d="M4.5 9.2h15M12 3v18"/>',
+		'printer'   => '<path d="M7 8V4h10v4"/><rect x="4" y="8" width="16" height="8" rx="1.5"/><path d="M7 13h10v7H7z"/>',
+		'billboard' => '<rect x="3" y="5" width="18" height="11" rx="1.5"/><path d="M9 20l1.5-4M15 20l-1.5-4"/>',
+		'film'      => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 5v14M16 5v14M3 10h5M3 14h5M16 10h5M16 14h5"/>',
+		'telegram'  => '<path d="M21.5 4.5 2.8 11.3c-.9.3-.9 1.5 0 1.8l4.4 1.4 1.7 5.1c.3.8 1.3.9 1.8.3l2.4-2.6 4.5 3.3c.7.5 1.7.1 1.9-.8l3-13.3c.2-.9-.6-1.6-1.5-1.3Z"/><path d="m7.2 14.5 10.6-7.7-8.3 9"/>',
+		'mail'      => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.6 6.4 8.4 6 8.4-6"/>',
+		'phone'     => '<path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 0 0 6 6l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2Z"/>',
+		'instagram' => '<rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1"/>',
+		'behance'   => '<path d="M3.8 6.5h5.4a2.6 2.6 0 0 1 0 5.2H3.8zM3.8 11.7h6a2.9 2.9 0 0 1 0 5.8H3.8z"/><path d="M14.4 14.6h6a3 3 0 1 0-6 0ZM15 6.8h5"/>',
+		'linkedin'  => '<rect x="3.8" y="3.8" width="16.4" height="16.4" rx="2.4"/><path d="M8 10.4v6.4M8 7.6v.01M12 16.8v-3.6a2.2 2.2 0 0 1 4.4 0v3.6"/>',
+		'whatsapp'  => '<path d="M20.3 12a8.3 8.3 0 0 1-12.2 7.3L3.7 20.3l1.1-4.2A8.3 8.3 0 1 1 20.3 12Z"/><path d="M9.2 9c.3-.7 1.3-.6 1.5.1l.5 1.3-.8.8a5.2 5.2 0 0 0 2.5 2.5l.8-.8 1.3.5c.7.2.8 1.2.1 1.5-1.1.6-2.6.3-4.1-1.2s-1.8-3.6-1.8-4.7Z"/>',
+		'check'     => '<path d="m5 12.5 4.5 4.5L19 7"/>',
+		'arrow'     => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+		'arrow-up'  => '<path d="M12 19V5M6 11l6-6 6 6"/>',
+		'zoom'      => '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5M11 8.5v5M8.5 11h5"/>',
+		'close'     => '<path d="M6 6l12 12M18 6 6 18"/>',
+		'play'      => '<path d="M8 5.5v13l11-6.5-11-6.5Z"/>',
+		'grid'      => '<rect x="3.5" y="3.5" width="7" height="7" rx="1"/><rect x="13.5" y="3.5" width="7" height="7" rx="1"/><rect x="3.5" y="13.5" width="7" height="7" rx="1"/><rect x="13.5" y="13.5" width="7" height="7" rx="1"/>',
 	);
 
 	if ( ! isset( $paths[ $name ] ) ) {
@@ -188,7 +330,7 @@ function b44_icon( $name, $class = '' ) {
  * @return string
  */
 function b44_service_icon_name( $index ) {
-	$icons = array( 'palette', 'diamond', 'printer', 'billboard', 'social', 'film' );
+	$icons = array( 'identity', 'logo', 'poster', 'social', 'ad', 'video' );
 
 	return $icons[ $index % count( $icons ) ];
 }
@@ -210,29 +352,27 @@ function b44_portfolio_query( $args = array() ) {
 }
 
 /**
- * Card size class derived from the featured image proportions.
+ * Asymmetric grid span for the nth card.
  *
- * @param int $post_id Post ID.
+ * @param int $index Zero-based index.
  * @return string
  */
-function b44_card_span_class( $post_id ) {
-	$meta = wp_get_attachment_metadata( get_post_thumbnail_id( $post_id ) );
+function b44_card_span_class( $index = 0 ) {
+	$spans = array( 'b44-card--w7', 'b44-card--w5 b44-card--offset', 'b44-card--w5', 'b44-card--w7', 'b44-card--w6', 'b44-card--w6' );
 
-	if ( empty( $meta['width'] ) || empty( $meta['height'] ) ) {
-		return 'b44-card--square';
-	}
+	return $spans[ $index % count( $spans ) ];
+}
 
-	$ratio = $meta['height'] / max( 1, $meta['width'] );
+/**
+ * Media aspect ratio class for the nth card.
+ *
+ * @param int $index Zero-based index.
+ * @return string
+ */
+function b44_card_aspect_class( $index = 0 ) {
+	$aspects = array( 'is-wide', 'is-tall', 'is-square', 'is-wide', 'is-square', 'is-tall' );
 
-	if ( $ratio > 1.15 ) {
-		return 'b44-card--tall';
-	}
-
-	if ( $ratio < 0.72 ) {
-		return 'b44-card--wide';
-	}
-
-	return 'b44-card--square';
+	return $aspects[ $index % count( $aspects ) ];
 }
 
 /**
@@ -333,11 +473,11 @@ function b44_image_item( $attachment_id, $alt = '' ) {
  *
  * @param int  $post_id Post ID.
  * @param bool $echo    Print or return.
+ * @param int  $index   Position in the grid (drives the asymmetric layout).
  * @return string
  */
-function b44_portfolio_card( $post_id = 0, $echo = true ) {
+function b44_portfolio_card( $post_id = 0, $echo = true, $index = 0 ) {
 	$post_id = $post_id ? $post_id : get_the_ID();
-	$payload = b44_lightbox_payload( $post_id );
 	$terms   = get_the_terms( $post_id, 'portfolio_category' );
 	$client  = get_post_meta( $post_id, '_b44_client', true );
 	$year    = get_post_meta( $post_id, '_b44_year', true );
@@ -345,11 +485,10 @@ function b44_portfolio_card( $post_id = 0, $echo = true ) {
 
 	ob_start();
 	?>
-	<article id="project-<?php echo esc_attr( $post_id ); ?>" class="b44-card <?php echo esc_attr( b44_card_span_class( $post_id ) ); ?>" data-b44-reveal>
+	<article id="project-<?php echo esc_attr( $post_id ); ?>" class="b44-card <?php echo esc_attr( b44_card_span_class( $index ) ); ?>" data-b44-reveal>
 		<a class="b44-card__link" href="<?php echo esc_url( get_permalink( $post_id ) ); ?>"
-			data-b44-lightbox="<?php echo esc_attr( wp_json_encode( $payload ) ); ?>"
 			aria-label="<?php echo esc_attr( sprintf( __( 'مشاهده پروژه %s', 'base-44' ), get_the_title( $post_id ) ) ); ?>">
-			<figure class="b44-card__media">
+			<figure class="b44-card__media <?php echo esc_attr( b44_card_aspect_class( $index ) ); ?>">
 				<?php if ( has_post_thumbnail( $post_id ) ) : ?>
 					<?php
 					echo get_the_post_thumbnail( $post_id, 'b44-card', array(
@@ -454,10 +593,13 @@ function b44_filter_bar( $active_slug = '', $count_all = 0 ) {
  */
 function b44_nav_fallback() {
 	$items = array(
-		home_url( '/#portfolio' ) => __( 'نمونه‌کارها', 'base-44' ),
-		home_url( '/#services' )  => __( 'خدمات', 'base-44' ),
-		home_url( '/#about' )     => __( 'درباره من', 'base-44' ),
-		home_url( '/#inquiry' )   => __( 'سفارش و تماس', 'base-44' ),
+		home_url( '/' )            => __( 'صفحه اصلی', 'base-44' ),
+		home_url( '/#about' )      => __( 'درباره من', 'base-44' ),
+		home_url( '/#services' )   => __( 'خدمات', 'base-44' ),
+		home_url( '/#portfolio' )  => __( 'نمونه‌کارها', 'base-44' ),
+		home_url( '/#process' )    => __( 'فرآیند همکاری', 'base-44' ),
+		home_url( '/#journal' )    => __( 'وبلاگ', 'base-44' ),
+		home_url( '/#contact' )    => __( 'تماس با من', 'base-44' ),
 	);
 
 	echo '<ul class="nav__list">';
@@ -468,14 +610,34 @@ function b44_nav_fallback() {
 }
 
 /**
- * Pagination styled for the studio layout.
+ * Footer navigation fallback.
+ */
+function b44_footer_nav_fallback() {
+	$items = array(
+		home_url( '/' )           => __( 'صفحه اصلی', 'base-44' ),
+		home_url( '/#about' )     => __( 'درباره من', 'base-44' ),
+		home_url( '/#services' )  => __( 'خدمات', 'base-44' ),
+		home_url( '/#portfolio' ) => __( 'نمونه‌کارها', 'base-44' ),
+		home_url( '/#journal' )   => __( 'وبلاگ', 'base-44' ),
+		home_url( '/#contact' )   => __( 'تماس با من', 'base-44' ),
+	);
+
+	echo '<ul class="b44-footer__list">';
+	foreach ( $items as $url => $label ) {
+		printf( '<li><a href="%s">%s</a></li>', esc_url( $url ), esc_html( $label ) );
+	}
+	echo '</ul>';
+}
+
+/**
+ * Pagination styled for the editorial layout.
  */
 function b44_pagination() {
 	the_posts_pagination( array(
 		'mid_size'           => 1,
 		'prev_text'          => b44_icon( 'arrow' ) . '<span class="screen-reader-text">' . esc_html__( 'صفحه قبل', 'base-44' ) . '</span>',
 		'next_text'          => '<span class="screen-reader-text">' . esc_html__( 'صفحه بعد', 'base-44' ) . '</span>' . b44_icon( 'arrow' ),
-		'screen_reader_text' => __( 'صفحه‌بندی نمونه‌کارها', 'base-44' ),
+		'screen_reader_text' => __( 'صفحه‌بندی', 'base-44' ),
 		'class'              => 'b44-pagination',
 	) );
 }
@@ -490,10 +652,10 @@ function b44_contact_channels() {
 
 	if ( b44_telegram_url() ) {
 		$channels[] = array(
-			'icon'  => 'telegram',
-			'label' => __( 'تلگرام', 'base-44' ),
-			'value' => '@' . b44_telegram_handle(),
-			'url'   => b44_telegram_url(),
+			'icon'     => 'telegram',
+			'label'    => __( 'تلگرام', 'base-44' ),
+			'value'    => '@' . b44_telegram_handle(),
+			'url'      => b44_telegram_url(),
 			'external' => true,
 		);
 	}
@@ -518,13 +680,80 @@ function b44_contact_channels() {
 
 	if ( b44_instagram_url() ) {
 		$channels[] = array(
-			'icon'  => 'instagram',
-			'label' => __( 'اینستاگرام', 'base-44' ),
-			'value' => '@' . ltrim( (string) b44_opt( 'instagram' ), '@' ),
-			'url'   => b44_instagram_url(),
+			'icon'     => 'instagram',
+			'label'    => __( 'اینستاگرام', 'base-44' ),
+			'value'    => '@' . ltrim( (string) b44_opt( 'instagram' ), '@' ),
+			'url'      => b44_instagram_url(),
 			'external' => true,
 		);
 	}
 
 	return $channels;
+}
+
+/**
+ * "More about me" URL: the configured page, or the seeded About page.
+ *
+ * @return string
+ */
+function b44_about_cta_url() {
+	$value = trim( (string) b44_opt( 'about_cta_url' ) );
+
+	if ( $value ) {
+		return b44_cta_url( 'about_cta_url', '#about' );
+	}
+
+	$page = get_page_by_path( 'about' );
+
+	return $page ? get_permalink( $page ) : home_url( '/#contact' );
+}
+
+/**
+ * The four collaboration steps.
+ *
+ * @return array[]
+ */
+function b44_process_steps() {
+	$steps = array();
+
+	for ( $i = 1; $i <= 4; $i++ ) {
+		$steps[] = array(
+			b44_opt( 'process_' . $i . '_title' ),
+			b44_opt( 'process_' . $i . '_text' ),
+		);
+	}
+
+	return $steps;
+}
+
+/**
+ * Published FAQ entries in menu order.
+ *
+ * @return WP_Post[]
+ */
+function b44_get_faqs() {
+	$query = new WP_Query( array(
+		'post_type'      => 'b44_faq',
+		'posts_per_page' => 20,
+		'orderby'        => array( 'menu_order' => 'ASC', 'date' => 'ASC' ),
+		'no_found_rows'  => true,
+	) );
+
+	return $query->posts;
+}
+
+/**
+ * Estimated reading time for a post.
+ *
+ * @param int $post_id Post ID.
+ * @return string
+ */
+function b44_reading_time( $post_id = 0 ) {
+	$post_id = $post_id ? $post_id : get_the_ID();
+	$content = wp_strip_all_tags( (string) get_post_field( 'post_content', $post_id ) );
+	$words   = max( 1, count( preg_split( '/\s+/u', trim( $content ), -1, PREG_SPLIT_NO_EMPTY ) ) );
+	$minutes = max( 1, (int) ceil( $words / 180 ) );
+
+	/* translators: %s: number of minutes */
+	return sprintf( __( '%s دقیقه مطالعه', 'base-44' ), b44_fa_digits( (string) $minutes ) );
 }

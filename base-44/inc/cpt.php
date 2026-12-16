@@ -106,6 +106,52 @@ function b44_register_post_types() {
 		'rewrite'         => false,
 		'query_var'       => false,
 	) );
+
+	register_post_type( 'b44_testimonial', array(
+		'labels'          => array(
+			'name'          => __( 'نظرات مشتریان', 'base-44' ),
+			'singular_name' => __( 'نظر مشتری', 'base-44' ),
+			'add_new'       => __( 'افزودن نظر', 'base-44' ),
+			'add_new_item'  => __( 'افزودن نظر تازه', 'base-44' ),
+			'edit_item'     => __( 'ویرایش نظر', 'base-44' ),
+			'all_items'     => __( 'همه نظرات', 'base-44' ),
+			'not_found'     => __( 'نظری ثبت نشده است.', 'base-44' ),
+			'featured_image'=> __( 'تصویر مشتری', 'base-44' ),
+			'set_featured_image' => __( 'انتخاب تصویر مشتری', 'base-44' ),
+		),
+		'public'          => false,
+		'publicly_queryable' => false,
+		'show_ui'         => true,
+		'show_in_menu'    => true,
+		'menu_icon'       => 'dashicons-format-quote',
+		'menu_position'   => 8,
+		'supports'        => array( 'title', 'editor', 'excerpt', 'thumbnail', 'page-attributes' ),
+		'has_archive'     => false,
+		'rewrite'         => false,
+		'query_var'       => false,
+	) );
+
+	register_post_type( 'b44_faq', array(
+		'labels'          => array(
+			'name'          => __( 'سوالات متداول', 'base-44' ),
+			'singular_name' => __( 'سوال', 'base-44' ),
+			'add_new'       => __( 'افزودن سوال', 'base-44' ),
+			'add_new_item'  => __( 'افزودن سوال تازه', 'base-44' ),
+			'edit_item'     => __( 'ویرایش سوال', 'base-44' ),
+			'all_items'     => __( 'همه سوال‌ها', 'base-44' ),
+			'not_found'     => __( 'سوالی ثبت نشده است.', 'base-44' ),
+		),
+		'public'          => false,
+		'publicly_queryable' => false,
+		'show_ui'         => true,
+		'show_in_menu'    => true,
+		'menu_icon'       => 'dashicons-editor-help',
+		'menu_position'   => 9,
+		'supports'        => array( 'title', 'editor', 'page-attributes' ),
+		'has_archive'     => false,
+		'rewrite'         => false,
+		'query_var'       => false,
+	) );
 }
 add_action( 'init', 'b44_register_post_types' );
 

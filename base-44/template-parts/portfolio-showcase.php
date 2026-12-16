@@ -1,6 +1,6 @@
 <?php
 /**
- * Featured portfolio showcase with category filtering.
+ * Featured portfolio gallery: asymmetric editorial grid with category filtering.
  *
  * @package Base44
  */
@@ -33,20 +33,20 @@ $b44_archive = get_post_type_archive_link( 'portfolio' ) ?: home_url( '/portfoli
 $b44_total   = (int) wp_count_posts( 'portfolio' )->publish;
 ?>
 <section id="portfolio" class="b44-section b44-work" aria-labelledby="portfolio-title">
-	<div class="b44-shell b44-section__head">
-		<div>
-			<p class="eyebrow"><?php esc_html_e( 'ویترین', 'base-44' ); ?></p>
-			<h2 id="portfolio-title"><?php esc_html_e( 'نمونه‌کارهای منتخب', 'base-44' ); ?></h2>
-		</div>
-		<div class="b44-section__aside">
-			<p class="lead b44-section__lead">
-				<?php esc_html_e( 'روی هر پروژه کلیک کنید تا در نمای نزدیک، تصاویر و ویدیو را ببینید.', 'base-44' ); ?>
-			</p>
-			<a class="b44-section__more" href="<?php echo esc_url( $b44_archive ); ?>">
-				<span><?php esc_html_e( 'همه پروژه‌ها', 'base-44' ); ?></span>
-				<?php echo b44_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			</a>
-		</div>
+	<div class="b44-shell">
+		<header class="b44-section__head">
+			<div>
+				<p class="eyebrow"><?php echo esc_html( b44_opt( 'portfolio_eyebrow' ) ); ?></p>
+				<h2 id="portfolio-title"><?php echo esc_html( b44_opt( 'portfolio_title' ) ); ?></h2>
+			</div>
+			<div class="b44-section__aside">
+				<p class="lead b44-section__lead"><?php echo esc_html( b44_opt( 'portfolio_lead' ) ); ?></p>
+				<a class="b44-section__more" href="<?php echo esc_url( $b44_archive ); ?>">
+					<span><?php esc_html_e( 'همه پروژه‌ها', 'base-44' ); ?></span>
+					<?php echo b44_icon( 'arrow' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</a>
+			</div>
+		</header>
 	</div>
 
 	<?php b44_filter_bar( '', $b44_total ); ?>
@@ -55,9 +55,11 @@ $b44_total   = (int) wp_count_posts( 'portfolio' )->publish;
 		<div class="b44-grid" data-b44-grid aria-live="polite">
 			<?php
 			if ( $b44_query->have_posts() ) {
+				$b44_index = 0;
 				while ( $b44_query->have_posts() ) {
 					$b44_query->the_post();
-					b44_portfolio_card( get_the_ID() );
+					b44_portfolio_card( get_the_ID(), true, $b44_index );
+					$b44_index++;
 				}
 				wp_reset_postdata();
 			} else {
